@@ -1,102 +1,17 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Arada Bingo</title>
+<html lang="en"><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Arada Bingo</title>
 <style>
-*{box-sizing:border-box}
-body{margin:0;background:#d9c5eb;font-family:Arial,sans-serif;color:#222b3b}
-header{padding:20px;background:#eee5f6;color:#803b9b;display:flex;justify-content:space-between;align-items:center}
-header h2{margin:0}
-main{padding:18px 14px 90px}
-.card{background:white;border-radius:24px;padding:22px 17px;box-shadow:0 5px 20px #9479aa40;margin:12px 0}
-h3{font-size:22px}
-button{border:0;border-radius:30px;padding:16px;background:#16a34a;color:white;font-size:17px;font-weight:bold;width:100%;margin:7px 0}
-button.secondary{background:#eae1f3;color:#663d7d}
-button.dark{background:#29394c}
-button:disabled{opacity:.5}
-.info{text-align:center;color:#665b70;font-weight:bold}
-nav{position:fixed;bottom:0;left:0;right:0;background:#eee5f6;display:flex;justify-content:space-around;padding:12px 2px}
-nav button{background:transparent;color:#75677f;font-size:12px;padding:5px;width:auto}
-nav button.active{color:#8c3ba5}
-#board{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin:12px 0}
-#board div{background:#eee5f6;border-radius:8px;text-align:center;padding:13px 0;font-weight:bold}
-#board div.marked{background:#18a34a;color:white}
-#board div.free{background:#26394d;color:white}
-#board div.called{outline:2px solid #8c3ba5}
-#numbers{font-size:34px;text-align:center;color:#15994a;font-weight:bold;padding:15px}
-.small{font-size:13px;color:#75677f;text-align:center}
-</style>
-</head>
-<body>
-<header><h2>ARADA BINGO</h2><span>🇪🇹 DEMO</span></header>
-<main id="app">
-<section class="card">
-<h3>CHOOSE STAKE TIER</h3>
-<button onclick="choose(10)">Play for 10 points</button>
-<button class="secondary" onclick="choose(20)">Play for 20 points</button>
-<button class="dark" disabled>🏠 Full House • Coming Soon</button>
-<p class="info" id="pool">Demo pool: 0 points</p>
-<button onclick="selectBoard()">Select Board</button>
-</section>
-<p class="small">Arada Bingo • Free demonstration game</p>
-</main>
-<nav>
-<button class="active" onclick="page('home',this)">🎮<br>Bingo</button>
-<button onclick="page('winners',this)">🏆<br>Winners</button>
-<button onclick="page('games',this)">▦<br>Games</button>
-<button onclick="page('wallet',this)">▣<br>Wallet</button>
-<button onclick="page('settings',this)">⚙<br>Settings</button>
-</nav>
+*{box-sizing:border-box}body{margin:0;background:#d9c5eb;font-family:Arial;color:#222b3b}header{padding:20px;background:#eee5f6;color:#803b9b;display:flex;justify-content:space-between}main{padding:18px 14px 90px}.card{background:white;border-radius:24px;padding:22px 17px;margin:12px 0;box-shadow:0 5px 20px #9479aa40}button{border:0;border-radius:30px;padding:15px;background:#16a34a;color:white;font-size:16px;font-weight:bold;width:100%;margin:7px 0}button.secondary{background:#eae1f3;color:#663d7d}button.dark{background:#29394c}nav{position:fixed;bottom:0;left:0;right:0;background:#eee5f6;display:flex;justify-content:space-around;padding:10px 2px}nav button{background:transparent;color:#75677f;font-size:12px;padding:5px;width:auto}#board{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin:12px 0}#board div{background:#eee5f6;border-radius:8px;text-align:center;padding:13px 0;font-weight:bold}#board .marked{background:#18a34a;color:white}#board .free{background:#26394d;color:white}#board .called{outline:2px solid #8c3ba5}#numbers{text-align:center;font-size:30px;color:#15994a;padding:15px}.info{text-align:center;font-weight:bold}.small{text-align:center;font-size:12px;color:#75677f}
+</style></head><body><header><h2>ARADA BINGO</h2><span>🇪🇹 DEMO</span></header><main id="app"></main>
+<nav><button onclick="page('home')">🎮<br>Bingo</button><button onclick="page('winners')">🏆<br>Winners</button><button onclick="page('games')">▦<br>Games</button><button onclick="page('wallet')">▣<br>Wallet</button><button onclick="page('settings')">⚙<br>Settings</button></nav>
 <script>
-let points=100,stake=10,card=[],called=[],marked=[],pool=0,started=false;
-const app=document.getElementById('app');
-function choose(n){stake=n;alert("Selected "+n+" demo points");}
-function selectBoard(){
- if(started)return alert("Finish the current demo game first.");
- if(points<stake)return alert("Not enough demo points.");
- points-=stake;pool+=stake;card=[];
- for(let c=0;c<5;c++){
-  let nums=[],min=c*15+1;
-  while(nums.length<5){let n=Math.floor(Math.random()*15)+min;if(!nums.includes(n))nums.push(n);}
-  card.push(nums);
- }
- card[2][2]="FREE";marked=["FREE"];called=[];started=true;renderGame();
-}
-function renderGame(){
- app.innerHTML=`<section class="card"><h3>YOUR BINGO CARD</h3><div id="board"></div><div id="numbers">Ready?</div><button onclick="callNumber()">CALL NEXT NUMBER</button><button class="secondary" onclick="page('home')">Back to Home</button><p class="info">Demo points: ${points}</p><p class="small">Tap a called number on your card to mark it.</p></section>`;
- let board=document.getElementById('board');
- ["B","I","N","G","O"].forEach(x=>{let d=document.createElement('div');d.textContent=x;board.appendChild(d);});
- card.forEach((col,c)=>col.forEach((num,r)=>{
-  let d=document.createElement('div');d.textContent=num;
-  if(num==="FREE")d.classList.add("free");
-  if(marked.includes(num))d.classList.add("marked");
-  if(called.includes(num))d.classList.add("called");
-  d.onclick=()=>{if(called.includes(num)||num==="FREE"){if(!marked.includes(num))marked.push(num);d.classList.add("marked");if(checkWin())finish();}};
-  board.appendChild(d);
- }));
-}
-function callNumber(){
- if(!started)return;
- let remaining=[];for(let n=1;n<=75;n++)if(!called.includes(n))remaining.push(n);
- if(!remaining.length)return;
- let n=remaining[Math.floor(Math.random()*remaining.length)];called.push(n);
- document.getElementById('numbers').textContent="BINGO"[Math.floor((n-1)/15)]+" - "+n;
- renderGame();
-}
-function checkWin(){
- for(let r=0;r<5;r++)if(card.every(col=>marked.includes(col[r])))return true;
- for(let c=0;c<5;c++)if(card[c].every(n=>marked.includes(n)))return true;
- if(card.every((col,c)=>marked.includes(col[c])))return true;
- if(card.every((col,c)=>marked.includes(col[4-c])))return true;
- return false;
-}
-function finish(){started=false;points+=pool;alert("BINGO! Demo win: "+pool+" points!");pool=0;page('home');}
-function page(p,btn){
- document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));if(btn)btn.classList.add('active');
- if(p==="home"){app.innerHTML=`<section class="card"><h3>CHOOSE STAKE TIER</h3><button onclick="choose(10)">Play for 10 points</button><button class="secondary" onclick="choose(20)">Play for 20 points</button><button class="dark" disabled>🏠 Full House • Coming Soon</button><p class="info">Demo pool: ${pool} points</p><button onclick="selectBoard()">Select Board</button></section>`;}
- else{let content={winners:"<h3>🏆 WINNERS</h3><p>No winners recorded yet.</p>",games:"<h3>🎮 GAMES</h3><p>Demo Bingo games available.</p>",wallet:"<h3>▣ DEMO WALLET</h3><h2>"+points+" points</h2><p>No real money is used.</p>",settings:"<h3>⚙ SETTINGS</h3><p>Welcome to Arada Bingo!</p>"};app.innerHTML='<section class="card">'+content[p]+'</section>';}
-}
-</script>
-</body>
-</html>
+let points=100,stake=10,card=[],called=[],marked=[],pool=0,started=false;const app=document.getElementById('app');
+function choose(n){stake=n;page('home')}
+function selectBoard(){if(started){renderGame();return}if(points<stake){alert('Not enough demo points');return}points-=stake;pool+=stake;card=[];for(let c=0;c<5;c++){let a=[],min=c*15+1;while(a.length<5){let n=Math.floor(Math.random()*15)+min;if(!a.includes(n))a.push(n)}card.push(a)}card[2][2]='FREE';marked=['FREE'];called=[];started=true;renderGame()}
+function renderGame(){app.innerHTML=`<section class="card"><h3>YOUR BINGO CARD</h3><div id="board"></div><div id="numbers">${called.length?'Last call: '+ 'BINGO'[Math.floor((called[called.length-1]-1)/15)]+' - '+called[called.length-1]:'Ready to play?'}</div><button onclick="callNumber()">CALL NEXT NUMBER</button><button class="secondary" onclick="page('home')">Back to Home</button><p class="info">Demo points: ${points}</p><p class="small">Tap a highlighted called number to mark it. Get five in a row to win.</p></section>`;let b=document.getElementById('board');['B','I','N','G','O'].forEach(x=>{let d=document.createElement('div');d.textContent=x;b.appendChild(d)});card.forEach((col,c)=>col.forEach((num,r)=>{let d=document.createElement('div');d.textContent=num;if(num==='FREE')d.classList.add('free');if(marked.includes(num))d.classList.add('marked');if(called.includes(num))d.classList.add('called');d.onclick=()=>{if(called.includes(num)||num==='FREE'){if(!marked.includes(num))marked.push(num);renderGame();if(checkWin())finish()}else alert('Wait until this number is called.')};b.appendChild(d)}))}
+function callNumber(){if(!started)return;let a=[];for(let n=1;n<=75;n++)if(!called.includes(n))a.push(n);if(!a.length)return;called.push(a[Math.floor(Math.random()*a.length)]);renderGame()}
+function checkWin(){for(let r=0;r<5;r++)if(card.every(col=>marked.includes(col[r])))return true;for(let c=0;c<5;c++)if(card[c].every(n=>marked.includes(n)))return true;if(card.every((col,c)=>marked.includes(col[c])))return true;if(card.every((col,c)=>marked.includes(col[4-c])))return true;return false}
+function finish(){started=false;points+=pool;alert('BINGO! Demo win: '+pool+' points!');pool=0;page('home')}
+function page(p){if(p==='home'){app.innerHTML=`<section class="card"><h3>CHOOSE STAKE TIER</h3><button onclick="choose(10)">Play for 10 points</button><button class="secondary" onclick="choose(20)">Play for 20 points</button><button class="dark" disabled>🏠 Full House • Coming Soon</button><p class="info">Demo pool: ${pool} points</p><p class="info">Demo wallet: ${points} points</p><button onclick="selectBoard()">${started?'RESUME CURRENT GAME':'SELECT BOARD'}</button></section><p class="small">Arada Bingo • Free demonstration game</p>`}else{let t={winners:'<h3>🏆 WINNERS</h3><p>No winners recorded yet.</p>',games:'<h3>🎮 GAMES</h3><p>Demo Bingo games available.</p>',wallet:'<h3>▣ DEMO WALLET</h3><h2>'+points+' points</h2><p>No real money is used.</p>',settings:'<h3>⚙ SETTINGS</h3><p>Welcome to Arada Bingo!</p>'};app.innerHTML='<section class="card">'+t[p]+'</section>'}}
+page('home');
+</script></body></html>
