@@ -24,4 +24,48 @@ function checkWin(){for(let r=0;r<5;r++)if(card.every(col=>marked.includes(col[r
 function finish(){started=false;points+=pool;alert('BINGO! Demo win: '+pool+' points!');pool=0;page('home')}
 function page(p){if(p==='home'){app.innerHTML=`<section class="card"><h3>CHOOSE STAKE TIER</h3><button onclick="choose(10)">Play for 10 points</button><button class="secondary" onclick="choose(20)">Play for 20 points</button><button class="dark" disabled>🏠 Full House • Coming Soon</button><p class="info">Demo pool: ${pool} points</p><p class="info">Demo wallet: ${points} points</p><button onclick="selectBoard()">${started?'RESUME CURRENT GAME':'SELECT BOARD'}</button></section><p class="small">Arada Bingo • Free demonstration game</p>`}else{let t={winners:'<h3>🏆 WINNERS</h3><p>No winners recorded yet.</p>',games:'<h3>🎮 GAMES</h3><p>Demo Bingo games available.</p>',wallet:'<h3>▣ DEMO WALLET</h3><h2>'+points+' points</h2><p>No real money is used.</p>',settings:'<h3>⚙ SETTINGS</h3><p>Welcome to Arada Bingo!</p>'};app.innerHTML='<section class="card">'+t[p]+'</section>'}}
 page('home');
+</script><script>
+async function connectAradaBingo() {
+  const tg = window.Telegram.WebApp;
+  tg.ready();
+
+  const playerBox = document.getElementById("telegram-player");
+
+  if (!tg.initData) {
+    playerBox.textContent = "Please open ARADA BINGO inside Telegram.";
+    return;
+  }
+
+  playerBox.textContent = "Connecting...";
+
+  try {
+    const response = await fetch(
+      "https://rojvaknrpogxnhixlxtb.supabase.co/functions/v1/arada-player",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "apikey": "sb_publishable_u1sbxbn2qkahzB_vzu79Pw_FTc8e2E2",
+          "Authorization": "Bearer sb_publishable_u1sbxbn2qkahzB_vzu79Pw_FTc8e2E2"
+        },
+        body: JSON.stringify({ initData: tg.initData })
+      }
+    );
+
+    const result = await response.json();
+
+    if (!response.ok || !result.success) {
+      throw new Error(result.error || "Connection failed");
+    }
+
+    playerBox.innerHTML =
+      "<b>Welcome, " + result.player.display_name +
+      "!</b><br>Demo Points: " + result.player.demo_points;
+
+  } catch (error) {
+    playerBox.textContent = "Connection error: " + error.message;
+  }
+}
+
+connectAradaBingo();
 </script></body></html>
