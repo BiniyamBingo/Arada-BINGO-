@@ -2,7 +2,17 @@
 <html lang="en"><script src="https://telegram.org/js/telegram-web-app.js"></script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Arada Bingo</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#d9c5eb;font-family:Arial;color:#222b3b}header{padding:20px;background:#eee5f6;color:#803b9b;display:flex;justify-content:space-between}main{padding:18px 14px 90px}.card{background:white;border-radius:24px;padding:22px 17px;margin:12px 0;box-shadow:0 5px 20px #9479aa40}button{border:0;border-radius:30px;padding:15px;background:#16a34a;color:white;font-size:16px;font-weight:bold;width:100%;margin:7px 0}button.secondary{background:#eae1f3;color:#663d7d}button.dark{background:#29394c}nav{position:fixed;bottom:0;left:0;right:0;background:#eee5f6;display:flex;justify-content:space-around;padding:10px 2px}nav button{background:transparent;color:#75677f;font-size:12px;padding:5px;width:auto}#board{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin:12px 0}#board div{background:#eee5f6;border-radius:8px;text-align:center;padding:13px 0;font-weight:bold}#board .marked{background:#18a34a;color:white}#board .free{background:#26394d;color:white}#board .called{outline:2px solid #8c3ba5}#numbers{text-align:center;font-size:30px;color:#15994a;padding:15px}.info{text-align:center;font-weight:bold}.small{text-align:center;font-size:12px;color:#75677f}
-</style></head><body><header><h2>ARADA BINGO</h2><span>🇪🇹 DEMO</span></header><main id="app"></main>
+</style></head><body><header><h2>ARADA BINGO</h2><div id="telegram-player" style="margin:10px 0;padding:12px;background:#eee;border-radius:12px;color:#222;">Loading player...</div>
+<script>
+const tg = window.Telegram.WebApp;
+tg.ready();
+const u = tg.initDataUnsafe.user;
+if (u) {
+  document.getElementById('telegram-player').innerHTML =
+    '<b>Welcome, ' + u.first_name + '!</b><br>@' +
+    (u.username || 'Telegram player');
+}
+</script><span>🇪🇹 DEMO</span></header><main id="app"></main>
 <nav><button onclick="page('home')">🎮<br>Bingo</button><button onclick="page('winners')">🏆<br>Winners</button><button onclick="page('games')">▦<br>Games</button><button onclick="page('wallet')">▣<br>Wallet</button><button onclick="page('settings')">⚙<br>Settings</button></nav>
 <script>
 let points=100,stake=10,card=[],called=[],marked=[],pool=0,started=false;const app=document.getElementById('app');
