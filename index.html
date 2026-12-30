@@ -429,15 +429,451 @@ function submitDeposit(){
 }
 
 function inviteFriends(){
- const url='https://t.me/share/url?url='+encodeURIComponent(location.href)+
- '&text='+encodeURIComponent('Join ARADA BINGO!');
- if(tg)tg.openTelegramLink(url);
- else window.open(url,'_blank');
-}
 
-updateWallet();
-updatePrize();
-renderNumberBoard();
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>ARADA BINGO</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--red:#d71920;--dark:#292929;--bg:#f3f4f5;--white:#fff;--muted:#747b85}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--dark);font-family:Arial,sans-serif;padding-bottom:82px}
+header{background:var(--red);color:white;text-align:center;padding:17px 10px}
+header h2{margin:0;font-size:23px;letter-spacing:1px}
+header p{margin:5px 0 0;font-size:13px}
+nav{position:fixed;bottom:0;left:0;right:0;background:white;border-top:1px solid #ddd;display:grid;grid-template-columns:repeat(5,1fr);z-index:10;padding:7px 3px calc(7px + env(safe-area-inset-bottom))}
+nav button{background:white;color:#666;padding:8px 2px;font-size:11px;border-radius:9px}
+nav button.active{background:#ffe8e8;color:var(--red)}
+nav button span{display:block;font-size:20px;margin-bottom:3px}
+main{max-width:700px;margin:auto;padding:12px}
+.panel{background:white;border:1px solid #e2e2e2;border-radius:17px;padding:14px;margin:10px 0;box-shadow:0 3px 10px #00000008}
+h3{margin:3px 0 12px;font-size:17px}
+button,input,select{font:inherit}
+button{border:0;border-radius:10px;background:var(--red);color:white;padding:12px;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.4}
+input,select{border:1px solid #ddd;border-radius:10px;padding:12px;background:white;color:var(--dark);width:100%;min-width:0}
+.hidden{display:none!important}
+.muted{color:var(--muted);font-size:12px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.red{color:var(--red);font-weight:bold}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.stat{background:#f5f5f5;border:1px solid #e5e5e5;border-radius:12px;padding:12px;text-align:center;font-size:12px;color:#666}
+.stat strong{display:block;font-size:20px;color:var(--red);margin-top:5px}
+.full{width:100%;margin-top:9px}
+.searchrow{display:flex;gap:8px;align-items:center;margin:12px 0}
+.searchrow input{flex:1}
+.count{font-weight:bold;white-space:nowrap}
+.board-list{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;max-height:390px;overflow:auto;padding:4px}
+.board-number{background:white;color:#292929;border:1px solid #e5e5e5;padding:12px 2px;border-radius:9px;box-shadow:0 2px 4px #0000000c}
+.board-number.selected{background:var(--red);color:white;border-color:var(--red)}
+.board-number.taken{background:#e8e8e8;color:#aaa;text-decoration:line-through}
+.call-grid,.card-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.call-cell,.card-cell{padding:9px 1px;text-align:center;background:#f6f6f6;border:1px solid #e5e5e5;border-radius:5px;font-weight:bold;font-size:13px}
+.call-cell.head,.card-cell.head{background:var(--red);color:white}
+.call-cell.called,.card-cell.marked{background:#ffb5b5;color:#8c1015}
+.call-cell.latest{background:var(--red);color:white}
+.card-cell.free{background:#ffe0a3}
+#cards{display:grid;gap:12px}
+.big-number{text-align:center;color:var(--red);font-size:38px;font-weight:bold;padding:8px}
+.called-history{display:flex;gap:5px;flex-wrap:wrap}
+.ball{background:#ffe4e4;color:var(--red);padding:7px 10px;border-radius:50%;font-weight:bold;font-size:12px}
+.actionbar{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.result{text-align:center;padding:20px 10px}
+.result h2{color:var(--red);font-size:26px}
+.resultbox{display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:left;margin:15px 0}
+.resultbox div{background:#f4f4f4;border-radius:12px;padding:12px;font-size:12px;color:#666}
+.resultbox strong{display:block;color:var(--dark);font-size:17px;margin-top:6px}
+@media(max-width:380px){main{padding:7px}.panel{padding:11px}.call-cell,.card-cell{font-size:11px;padding:7px 1px}.board-number{font-size:12px;padding:10px 1px}}
+</style>
+</head>
+<body>
+<header>
+<h2>🎱 ARADA BINGO</h2>
+<p id="welcome">Welcome, Player</p>
+</header>
+
+<main>
+<section id="selectPage">
+<div class="panel">
+<div class="row">
+<button onclick="showPage('selectPage')" style="background:#eee;color:#333">◀</button>
+<h3 style="margin:0;color:var(--red)">SELECT BOARD</h3>
+<button onclick="refreshBoards()" style="background:#eee;color:#333">↻ Refresh</button>
+</div>
+<div class="stats" style="margin-top:12px">
+<div class="stat">ENTRY<strong id="entryDisplay">10 ETB</strong></div>
+<div class="stat">BALANCE<strong id="balanceDisplay">100</strong></div>
+</div>
+<p class="muted" id="countdown">Choose your cartela to enter the game.</p>
+</div>
+
+<div class="searchrow">
+<input id="searchBoard" placeholder="⌕ Search cartela 1–600" oninput="renderBoards()">
+<span class="count"><span id="selectedCount">0</span>/3</span>
+</div>
+
+<div class="panel">
+<div class="row">
+<h3>Choose your cartelas</h3>
+<span class="muted">600 boards</span>
+</div>
+<div id="boardList" class="board-list"></div>
+<p class="muted">Tap a number to select your cartela. Maximum 3.</p>
+</div>
+
+<div class="panel">
+<h3>Entry and prize estimate</h3>
+<select id="entryFee" onchange="updateEntry()">
+<option value="10">10 ETB entry per cartela</option>
+<option value="20">20 ETB entry per cartela</option>
+<option value="50">50 ETB entry per cartela</option>
+</select>
+<p id="entryTotal">Selected entry: 0 ETB</p>
+<p class="muted">Prize estimate is for demonstration only.</p>
+<button class="full" onclick="joinGame()">JOIN GAME</button>
+</div>
+</section>
+
+<section id="livePage" class="hidden">
+<div class="panel">
+<div class="row">
+<h3 style="color:var(--red)">🔴 LIVE BINGO</h3>
+<span class="red" id="gameId">GAME DEMO-001</span>
+</div>
+<div class="stats">
+<div class="stat">CARTELAS<strong id="liveCards">0</strong></div>
+<div class="stat">PLAYERS<strong id="livePlayers">24</strong></div>
+<div class="stat">PRIZE POOL<strong id="livePrize">0 ETB</strong></div>
+<div class="stat">CALLED<strong id="calledCount">0/75</strong></div>
+</div>
+<p class="muted">Demo player and prize information. Not connected to other players.</p>
+</div>
+
+<div class="panel">
+<h3>📢 LAST NUMBER CALLED</h3>
+<div class="big-number" id="lastNumber">--</div>
+<div id="calledHistory" class="called-history"></div>
+<div class="actionbar">
+<button onclick="callNext()">CALL NEXT</button>
+<button onclick="toggleAuto()" id="autoButton">AUTO PLAY</button>
+</div>
+</div>
+
+<div class="panel">
+<h3>🔢 BINGO NUMBER BOARD</h3>
+<div id="numberBoard" class="call-grid"></div>
+</div>
+
+<div class="panel">
+<h3>🎟️ MY CARTELAS</h3>
+<div id="cards"></div>
+<button class="full" onclick="claimBingo()">CLAIM BINGO</button>
+</div>
+
+<div class="panel actionbar">
+<button onclick="showPage('walletPage')" style="background:#333">WALLET</button>
+<button onclick="finishDemo()" style="background:#555">LEAVE GAME</button>
+</div>
+</section>
+
+<section id="winnerPage" class="hidden">
+<div class="panel result">
+<h2>🏆 GAME OVER!</h2>
+<h3 id="winnerTitle">Winner announcement</h3>
+<div class="resultbox">
+<div>WINNER<strong id="winnerName">Demo Player</strong></div>
+<div>PRIZE<strong id="winnerPrize">0 ETB</strong></div>
+<div>CARTELA NO<strong id="winnerCard">#1</strong></div>
+<div>PATTERN<strong id="winnerPattern">Demo pattern</strong></div>
+<div>FINAL CALL<strong id="winnerCall">--</strong></div>
+<div>DRAWN BALLS<strong id="winnerBalls">0</strong></div>
+</div>
+<p class="muted">This is a simulated result, not a verified cash payout.</p>
+<button class="full" onclick="newRound()">PICK YOUR CARTELA</button>
+</div>
+</section>
+
+<section id="walletPage" class="hidden">
+<div class="panel">
+<h3>👛 MY WALLET</h3>
+<div class="stats">
+<div class="stat">MAIN BALANCE<strong id="walletMain">100 ETB</strong></div>
+<div class="stat">BONUS BALANCE<strong>0 ETB</strong></div>
+</div>
+<button class="full" onclick="showPage('depositPage')">DEPOSIT</button>
+</div>
+</section>
+
+<section id="depositPage" class="hidden">
+<div class="panel">
+<h3>💳 DEPOSIT REQUEST</h3>
+<p>Telebirr: <b>0912631525</b></p>
+<p>M-Pesa: <b>0725881571</b></p>
+<input id="depositAmount" type="number" placeholder="Amount transferred">
+<select id="depositMethod" style="margin-top:8px">
+<option>Telebirr</option><option>M-Pesa</option>
+</select>
+<input id="depositRef" placeholder="Transaction reference" style="margin-top:8px">
+<button class="full" onclick="submitDeposit()">SUBMIT REQUEST</button>
+<p id="depositMessage" class="muted"></p>
+<p class="muted">Demo request only. Payments are not verified or credited automatically.</p>
+</div>
+</section>
+
+<section id="settingsPage" class="hidden">
+<div class="panel">
+<h3>⚙️ SETTINGS</h3>
+<label>Language</label>
+<select id="language">
+<option value="en">English</option>
+<option value="am">አማርኛ</option>
+</select>
+<p class="muted">Language selection is a basic demo setting.</p>
+</div>
+</section>
+
+<section id="gamesPage" class="hidden">
+<div class="panel">
+<h3>🎮 GAMES</h3>
+<p>ARADA BINGO demo room</p>
+<button class="full" onclick="showPage('selectPage')">SELECT CARTELA</button>
+</div>
+</section>
+</main>
+
+<nav>
+<button id="navBingo" class="active" onclick="showPage('selectPage')"><span>🎱</span>Bingo</button>
+<button id="navWinners" onclick="showPage('winnerPage')"><span>🏆</span>Winners</button>
+<button id="navGames" onclick="showPage('gamesPage')"><span>▦</span>Games</button>
+<button id="navWallet" onclick="showPage('walletPage')"><span>👛</span>Wallet</button>
+<button id="navSettings" onclick="showPage('settingsPage')"><span>⚙</span>Settings</button>
+</nav>
+
+<script>
+const tg=window.Telegram?.WebApp;
+if(tg){
+ tg.ready();
+ const u=tg.initDataUnsafe?.user;
+ if(u)document.getElementById('welcome').textContent='Welcome, '+u.first_name;
+}
+let balance=100;
+let selected=[];
+let cards=[];
+let called=[];
+let autoTimer=null;
+let entry=10;
+let demoPrize=0;
+let gameActive=false;
+let demoCardCount=90;
+
+function showPage(id){
+ document.querySelectorAll('main section').forEach(s=>s.classList.add('hidden'));
+ document.getElementById(id).classList.remove('hidden');
+ document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+ const map={selectPage:'navBingo',livePage:'navBingo',winnerPage:'navWinners',gamesPage:'navGames',walletPage:'navWallet',depositPage:'navWallet',settingsPage:'navSettings'};
+ document.getElementById(map[id]).classList.add('active');
+}
+function updateEntry(){
+ entry=Number(document.getElementById('entryFee').value);
+ document.getElementById('entryDisplay').textContent=entry+' ETB';
+ document.getElementById('entryTotal').textContent='Selected entry: '+(selected.length*entry)+' ETB';
+}
+function renderBoards(){
+ const box=document.getElementById('boardList');
+ const q=document.getElementById('searchBoard').value.trim();
+ box.innerHTML='';
+ for(let i=1;i<=600;i++){
+  if(q&&!String(i).includes(q))continue;
+  const b=document.createElement('button');
+  b.className='board-number'+(selected.includes(i)?' selected':'');
+  b.textContent=i;
+  b.onclick=()=>toggleBoard(i);
+  box.appendChild(b);
+ }
+ document.getElementById('selectedCount').textContent=selected.length;
+ document.getElementById('entryTotal').textContent='Selected entry: '+(selected.length*entry)+' ETB';
+}
+function toggleBoard(n){
+ if(selected.includes(n))selected=selected.filter(x=>x!==n);
+ else if(selected.length<3)selected.push(n);
+ else alert('Maximum 3 cartelas per player.');
+ renderBoards();
+}
+function refreshBoards(){
+ selected=[];
+ renderBoards();
+ alert('Demo board list refreshed.');
+}
+function makeCard(){
+ const card=[];
+ for(let col=0;col<5;col++){
+  const nums=[];
+  const min=col*15+1;
+  while(nums.length<5){
+   const n=Math.floor(Math.random()*15)+min;
+   if(!nums.includes(n))nums.push(n);
+  }
+  card.push(nums);
+ }
+ card[2][2]='FREE';
+ return card;
+}
+function joinGame(){
+ if(!selected.length){alert('Please select at least one cartela.');return;}
+ const cost=selected.length*entry;
+ if(balance<cost){alert('Insufficient demo balance.');return;}
+ balance-=cost;
+ cards=selected.map(()=>makeCard());
+ called=[];
+ gameActive=true;
+ demoPrize=Math.round(24*entry*0.8);
+ document.getElementById('liveCards').textContent=90;
+ document.getElementById('livePlayers').textContent=24;
+ document.getElementById('livePrize').textContent=demoPrize+' ETB';
+ document.getElementById('walletMain').textContent=balance+' ETB';
+ document.getElementById('balanceDisplay').textContent=balance;
+ renderNumberBoard();
+ renderCards();
+ renderHistory();
+ showPage('livePage');
+}
+function renderNumberBoard(){
+ const box=document.getElementById('numberBoard');
+ box.innerHTML='';
+ ['B','I','N','G','O'].forEach(l=>{
+  const h=document.createElement('div');
+  h.className='call-cell head';
+  h.textContent=l;
+  box.appendChild(h);
+ });
+ for(let row=0;row<15;row++){
+  for(let col=0;col<5;col++){
+   const n=col*15+row+1;
+   const c=document.createElement('div');
+   c.className='call-cell'+(called.includes(n)?' called':'');
+   if(called[called.length-1]===n)c.classList.add('latest');
+   c.textContent=n;
+   box.appendChild(c);
+  }
+ }
+ document.getElementById('calledCount').textContent=called.length+'/75';
+}
+function renderHistory(){
+ const box=document.getElementById('calledHistory');
+ box.innerHTML='';
+ called.slice(-10).reverse().forEach(n=>{
+  const b=document.createElement('span');
+  b.className='ball';
+  b.textContent=n;
+  box.appendChild(b);
+ });
+}
+function renderCards(){
+ const box=document.getElementById('cards');
+ box.innerHTML='';
+ cards.forEach((card,index)=>{
+  const wrap=document.createElement('div');
+  wrap.className='panel';
+  const title=document.createElement('h3');
+  title.textContent='Cartela #'+selected[index];
+  wrap.appendChild(title);
+  const grid=document.createElement('div');
+  grid.className='card-grid';
+  ['B','I','N','G','O'].forEach(l=>{
+   const h=document.createElement('div');
+   h.className='card-cell head';
+   h.textContent=l;
+   grid.appendChild(h);
+  });
+  for(let r=0;r<5;r++)for(let c=0;c<5;c++){
+   const n=card[c][r];
+   const cell=document.createElement('div');
+   cell.className='card-cell';
+   if(n==='FREE')cell.classList.add('free');
+   if(n!=='FREE'&&called.includes(n))cell.classList.add('marked');
+   cell.textContent=n;
+   grid.appendChild(cell);
+  }
+  wrap.appendChild(grid);
+  box.appendChild(wrap);
+ });
+}
+function callNext(){
+ if(!gameActive){alert('Join a game first.');return;}
+ if(called.length>=75){stopAuto();return;}
+ let n;
+ do{n=Math.floor(Math.random()*75)+1;}while(called.includes(n));
+ called.push(n);
+ const letter=n<=15?'B':n<=30?'I':n<=45?'N':n<=60?'G':'O';
+ document.getElementById('lastNumber').textContent=letter+' - '+n;
+ renderNumberBoard();
+ renderHistory();
+ renderCards();
+}
+function toggleAuto(){
+ if(autoTimer){stopAuto();return;}
+ if(!gameActive){alert('Join a game first.');return;}
+ autoTimer=setInterval(callNext,5000);
+ document.getElementById('autoButton').textContent='STOP AUTO';
+}
+function stopAuto(){
+ clearInterval(autoTimer);
+ autoTimer=null;
+ document.getElementById('autoButton').textContent='AUTO PLAY';
+}
+function hasBingo(card){
+ const marked=(c,r)=>card[c][r]==='FREE'||called.includes(card[c][r]);
+ for(let r=0;r<5;r++)if([0,1,2,3,4].every(c=>marked(c,r)))return true;
+ for(let c=0;c<5;c++)if([0,1,2,3,4].every(r=>marked(c,r)))return true;
+ if([0,1,2,3,4].every(i=>marked(i,i)))return true;
+ if([0,1,2,3,4].every(i=>marked(4-i,i)))return true;
+ return false;
+}
+function claimBingo(){
+ if(!gameActive){alert('No active game.');return;}
+ const index=cards.findIndex(hasBingo);
+ if(index<0){alert('No winning pattern yet. Keep playing!');return;}
+ showWinner('You',selected[index],'Row, column or diagonal');
+}
+function finishDemo(){
+ if(!gameActive)return;
+ stopAuto();
+ showWinner('Demo Player',selected[0]||1,'Demo result');
+}
+function showWinner(name,card,pattern){
+ gameActive=false;
+ stopAuto();
+ document.getElementById('winnerName').textContent=name;
+ document.getElementById('winnerPrize').textContent=demoPrize.toFixed(2)+' ETB (demo)';
+ document.getElementById('winnerCard').textContent='#'+card;
+ document.getElementById('winnerPattern').textContent=pattern;
+ document.getElementById('winnerCall').textContent=called.length?called[called.length-1]:'No call';
+ document.getElementById('winnerBalls').textContent=called.length;
+ document.getElementById('winnerTitle').textContent='🏆 '+name+' WON!';
+ showPage('winnerPage');
+}
+function newRound(){
+ selected=[];
+ cards=[];
+ called=[];
+ gameActive=false;
+ renderBoards();
+ document.getElementById('lastNumber').textContent='--';
+ showPage('selectPage');
+}
+function submitDeposit(){
+ const amount=Number(document.getElementById('depositAmount').value);
+ const ref=document.getElementById('depositRef').value.trim();
+ if(amount<=0||!ref){alert('Enter amount and transaction reference.');return;}
+ document.getElementById('depositMessage').textContent='Demo request recorded. Payment is not verified and wallet has not been credited.';
+}
+renderBoards();
+updateEntry();
+document.getElementById('walletMain').textContent=balance+' ETB';
 </script>
 </body>
 </html>
+
