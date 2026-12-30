@@ -20,7 +20,11 @@ async function hmac(key: Uint8Array, message: string) {
   );
 
   return new Uint8Array(
-    await crypto.subtle.sign("HMAC", cryptoKey, encoder.encode(message))
+    await crypto.subtle.sign(
+      "HMAC",
+      cryptoKey,
+      encoder.encode(message)
+    )
   );
 }
 
@@ -33,23 +37,34 @@ function hex(bytes: Uint8Array) {
 function safeEqual(a: string, b: string) {
   if (a.length !== b.length) return false;
   let result = 0;
+
   for (let i = 0; i < a.length; i++) {
     result |= a.charCodeAt(i) ^ b.charCodeAt(i);
   }
+
   return result === 0;
 }
 
-async function verifyTelegram(initData: string, botToken: string) {
+async function verifyTelegram(
+  initData: string,
+  botToken: string
+) {
+  if (typeof initData !== "string" || !initData) {
+    throw new Error("Telegram data missing");
+  }
+
   const params = new URLSearchParams(initData);
   const receivedHash = params.get("hash");
 
-  if (!receivedHash) throw new Error("Missing Telegram signature");
+  if (!receivedHash) {
+    throw new Error("Telegram signature missing");
+  }
 
   const authDate = Number(params.get("auth_date"));
 
   if (
     !authDate ||
-    Math.abs(Date.now() / 1000 - authDate) > 300
+    Math.abs(Date.now() / 1000 - authDate) > 86400
   ) {
     throw new Error("Telegram session expired. Reopen the app.");
   }
@@ -75,16 +90,21 @@ async function verifyTelegram(initData: string, botToken: string) {
   }
 
   const userText = params.get("user");
-  if (!userText) throw new Error("Telegram user missing");
+
+  if (!userText) {
+    throw new Error("Telegram user missing");
+  }
 
   const user = JSON.parse(userText);
 
-  if (!user.id) throw new Error("Invalid Telegram user");
+  if (!user.id) {
+    throw new Error("Invalid Telegram user");
+  }
 
   return user;
 }
 
-function response(data: unknown, status = 200) {
+function reply(data: unknown, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
     headers: {
@@ -94,6 +114,20 @@ function response(data: unknown, status = 200) {
   });
 }
 
+function validAmount(value: unknown) {
+  const amount = Number(value);
+
+  if (
+    !Number.isFinite(amount) ||
+    !Number.isInteger(amount) ||
+    amount < 50
+  ) {
+    throw new Error("Minimum amount is 50 ETB. Use whole ETB amounts.");
+  }
+
+  return amount;
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
@@ -101,7 +135,7 @@ Deno.serve(async (req) => {
 
   try {
     if (req.method !== "POST") {
-      return response({ error: "POST required" }, 405);
+      return reply({ error: "POST required" }, 405);
     }
 
     const botToken = Deno.env.get("TELEGRAM_BOT_TOKEN");
@@ -115,8 +149,12 @@ Deno.serve(async (req) => {
 
     const body = await req.json();
 
-    const user = await verifyTelegram(body.initData, botToken);
-    const telegramId = String(user.id);
+    const telegramUser = await verifyTelegram(
+      body.initData,
+      botToken
+    );
+
+    const telegramId = String(telegramUser.id);
     const isAdmin = telegramId === adminId;
 
     const db = createClient(supabaseUrl, serviceKey, {
@@ -133,68 +171,186 @@ Deno.serve(async (req) => {
       .maybeSingle();
 
     if (playerError) throw playerError;
-    if (!player) throw new Error("Player account not found");
 
-    const { data: wallet, error: walletError } = await db
-      .from("wallets")
-      .select("id, main_balance, bonus_balance")
-      .eq("player_id", player.id)
-      .maybeSingle();
-
-    if (walletError) throw walletError;
-
-    if (!wallet) {
-      const { error } = await db.from("wallets").insert({
-        player_id: player.id,
-        main_balance: 0,
-        bonus_balance: 0,
-      });
-      if (error) throw error;
+    if (!player) {
+      throw new Error("Player account not found");
     }
 
     const action = body.action;
 
-    // PLAYER: VIEW WALLET AND HISTORY
-    if (action === "get_wallet") {
-      const { data: currentWallet, error } = await db
-        .from("wallets")
-        .select("main_balance, bonus_balance")
-        .eq("player_id", player.id)
-        .single();
+    // ADMIN: VIEW PENDING PAYMENT REQUESTS
+    if (action === "admin_requests") {
+      if (!isAdmin) {
+        return reply({ error: "Admin access denied" }, 403);
+      }
+
+      const [depositResult, withdrawalResult] =
+        await Promise.all([
+          db.from("deposits")
+            .select("*")
+            .eq("status", "pending")
+            .order("created_at", { ascending: true }),
+
+          db.from("withdrawals")
+            .select("*")
+            .in("status", ["pending", "approved"])
+            .order("created_at", { ascending: true }),
+        ]);
+
+      if (depositResult.error) throw depositResult.error;
+      if (withdrawalResult.error) throw withdrawalResult.error;
+
+      return reply({
+        deposits: depositResult.data,
+        withdrawals: withdrawalResult.data,
+      });
+    }
+
+    // ADMIN: APPROVE OR REJECT DEPOSIT
+    if (action === "admin_process_deposit") {
+      if (!isAdmin) {
+        return reply({ error: "Admin access denied" }, 403);
+      }
+
+      const depositId = String(body.deposit_id || "");
+      const decision = body.decision;
+
+      if (!depositId) {
+        throw new Error("Deposit ID required");
+      }
+
+      if (!["approved", "rejected"].includes(decision)) {
+        throw new Error("Invalid deposit decision");
+      }
+
+      const { data, error } = await db.rpc(
+        "process_bingo_deposit",
+        {
+          p_deposit_id: depositId,
+          p_decision: decision,
+          p_admin_id: telegramId,
+        }
+      );
 
       if (error) throw error;
 
-      const { data: transactions, error: historyError } = await db
-        .from("wallet_transactions")
-        .select("*")
-        .eq("player_id", player.id)
-        .order("created_at", { ascending: false })
-        .limit(50);
+      return reply({
+        success: true,
+        result: data,
+      });
+    }
 
-      if (historyError) throw historyError;
+    // ADMIN: APPROVE, PAY OR REJECT WITHDRAWAL
+    if (action === "admin_process_withdrawal") {
+      if (!isAdmin) {
+        return reply({ error: "Admin access denied" }, 403);
+      }
 
-      return response({
-        wallet: currentWallet,
-        transactions,
+      const withdrawalId = String(body.withdrawal_id || "");
+      const decision = body.decision;
+
+      if (!withdrawalId) {
+        throw new Error("Withdrawal ID required");
+      }
+
+      if (!["approved", "paid", "rejected"].includes(decision)) {
+        throw new Error("Invalid withdrawal decision");
+      }
+
+      const reference =
+        body.transaction_reference == null
+          ? null
+          : String(body.transaction_reference).trim();
+
+      if (
+        decision === "paid" &&
+        (!reference || reference.length > 100)
+      ) {
+        throw new Error("Valid payment reference required");
+      }
+
+      const { data, error } = await db.rpc(
+        "process_bingo_withdrawal",
+        {
+          p_withdrawal_id: withdrawalId,
+          p_decision: decision,
+          p_admin_id: telegramId,
+          p_transaction_reference: reference,
+        }
+      );
+
+      if (error) throw error;
+
+      return reply({
+        success: true,
+        result: data,
+      });
+    }
+
+    // ENSURE PLAYER HAS A WALLET
+    const { error: walletCreateError } = await db
+      .from("wallets")
+      .upsert(
+        { player_id: player.id },
+        {
+          onConflict: "player_id",
+          ignoreDuplicates: true,
+        }
+      );
+
+    if (walletCreateError) throw walletCreateError;
+
+    // PLAYER: VIEW WALLET AND HISTORY
+    if (action === "get_wallet") {
+      const [walletResult, transactionResult,
+        depositResult, withdrawalResult] = await Promise.all([
+        db.from("wallets")
+          .select("main_balance, bonus_balance")
+          .eq("player_id", player.id)
+          .single(),
+
+        db.from("wallet_transactions")
+          .select("*")
+          .eq("player_id", player.id)
+          .order("created_at", { ascending: false })
+          .limit(50),
+
+        db.from("deposits")
+          .select("*")
+          .eq("player_id", player.id)
+          .order("created_at", { ascending: false })
+          .limit(30),
+
+        db.from("withdrawals")
+          .select("*")
+          .eq("player_id", player.id)
+          .order("created_at", { ascending: false })
+          .limit(30),
+      ]);
+
+      if (walletResult.error) throw walletResult.error;
+      if (transactionResult.error) throw transactionResult.error;
+      if (depositResult.error) throw depositResult.error;
+      if (withdrawalResult.error) throw withdrawalResult.error;
+
+      return reply({
+        wallet: walletResult.data,
+        transactions: transactionResult.data,
+        deposits: depositResult.data,
+        withdrawals: withdrawalResult.data,
       });
     }
 
     // PLAYER: SUBMIT DEPOSIT REQUEST
     if (action === "deposit") {
-      const amount = Number(body.amount);
+      const amount = validAmount(body.amount);
       const method = body.payment_method;
-      const reference = String(body.transaction_reference || "").trim();
-
-      if (!Number.isFinite(amount) || amount < 50) {
-        throw new Error("Minimum deposit is 50 ETB");
-      }
-
-      if (!Number.isInteger(amount)) {
-        throw new Error("Enter a whole ETB amount");
-      }
+      const reference = String(
+        body.transaction_reference || ""
+      ).trim();
 
       if (!["telebirr", "mpesa"].includes(method)) {
-        throw new Error("Unsupported deposit method");
+        throw new Error("Choose Telebirr or M-Pesa");
       }
 
       if (reference.length < 5 || reference.length > 100) {
@@ -213,70 +369,51 @@ Deno.serve(async (req) => {
         .select("id, amount, payment_method, status, created_at")
         .single();
 
-      if (error) throw error;
+      if (error) {
+        if (error.code === "23505") {
+          throw new Error("This payment reference has already been submitted");
+        }
+        throw error;
+      }
 
-      return response({
+      return reply({
         success: true,
         message: "Deposit request submitted",
         request: data,
       });
     }
 
-    // PLAYER: SUBMIT WITHDRAWAL REQUEST
+    // PLAYER: REQUEST TELEBIRR WITHDRAWAL
     if (action === "withdraw") {
-      const amount = Number(body.amount);
+      const amount = validAmount(body.amount);
       const phone = String(body.destination_phone || "").trim();
 
-      if (!Number.isFinite(amount) || amount < 50) {
-        throw new Error("Minimum withdrawal is 50 ETB");
-      }
-
-      if (!Number.isInteger(amount)) {
-        throw new Error("Enter a whole ETB amount");
-      }
-
       if (!/^(\+251|0)9\d{8}$/.test(phone)) {
-        throw new Error("Enter a valid Telebirr phone number");
+        throw new Error("Enter a valid Ethiopian Telebirr number");
       }
 
-      // Atomic balance reservation must be implemented by the
-      // database RPC before withdrawal requests are enabled.
-      return response({
-        error: "Withdrawal service is not activated yet",
-      }, 503);
-    }
+      const { data, error } = await db.rpc(
+        "request_bingo_withdrawal",
+        {
+          p_player_id: player.id,
+          p_amount: amount,
+          p_phone: phone,
+        }
+      );
 
-    // ADMIN: VIEW ALL PAYMENT REQUESTS
-    if (action === "admin_requests") {
-      if (!isAdmin) {
-        return response({ error: "Admin access denied" }, 403);
-      }
+      if (error) throw error;
 
-      const [deposits, withdrawals] = await Promise.all([
-        db.from("deposits")
-          .select("*")
-          .eq("status", "pending")
-          .order("created_at", { ascending: true }),
-
-        db.from("withdrawals")
-          .select("*")
-          .in("status", ["pending", "approved"])
-          .order("created_at", { ascending: true }),
-      ]);
-
-      if (deposits.error) throw deposits.error;
-      if (withdrawals.error) throw withdrawals.error;
-
-      return response({
-        deposits: deposits.data,
-        withdrawals: withdrawals.data,
+      return reply({
+        success: true,
+        message: "Withdrawal request submitted",
+        result: data,
       });
     }
 
-    return response({ error: "Unknown action" }, 400);
+    return reply({ error: "Unknown action" }, 400);
 
   } catch (error) {
-    return response({
+    return reply({
       error: error instanceof Error
         ? error.message
         : "Unexpected server error",
