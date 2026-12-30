@@ -1,118 +1,373 @@
+
 <!DOCTYPE html>
-<html lang="en"><script src="https://telegram.org/js/telegram-web-app.js"></script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Arada Bingo</title>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ARADA BINGO</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#d9c5eb;font-family:Arial;color:#222b3b}header{padding:20px;background:#eee5f6;color:#803b9b;display:flex;justify-content:space-between}main{padding:18px 14px 90px}.card{background:white;border-radius:24px;padding:22px 17px;margin:12px 0;box-shadow:0 5px 20px #9479aa40}button{border:0;border-radius:30px;padding:15px;background:#16a34a;color:white;font-size:16px;font-weight:bold;width:100%;margin:7px 0}button.secondary{background:#eae1f3;color:#663d7d}button.dark{background:#29394c}nav{position:fixed;bottom:0;left:0;right:0;background:#eee5f6;display:flex;justify-content:space-around;padding:10px 2px}nav button{background:transparent;color:#75677f;font-size:12px;padding:5px;width:auto}#board{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin:12px 0}#board div{background:#eee5f6;border-radius:8px;text-align:center;padding:13px 0;font-weight:bold}#board .marked{background:#18a34a;color:white}#board .free{background:#26394d;color:white}#board .called{outline:2px solid #8c3ba5}#numbers{text-align:center;font-size:30px;color:#15994a;padding:15px}.info{text-align:center;font-weight:bold}.small{text-align:center;font-size:12px;color:#75677f}
-</style></head><body><header><h2>ARADA BINGO</h2><div id="telegram-player" style="margin:10px 0;padding:12px;background:#eee;border-radius:12px;color:#222;">Loading player...</div>
+*{box-sizing:border-box}
+body{margin:0;background:#171329;color:white;font-family:Arial,sans-serif}
+header{background:#5425a5;padding:18px;text-align:center}
+header h2{margin:0;color:#ffe36b}
+nav{display:flex;justify-content:space-around;gap:5px;background:#251d3e;padding:10px;flex-wrap:wrap}
+button,select,input{padding:12px;border:0;border-radius:9px;font-size:15px}
+button{background:#713cce;color:white;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.4}
+main{padding:15px;max-width:650px;margin:auto}
+.panel{background:#29213f;padding:15px;border-radius:14px;margin:12px 0}
+.balance{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.balance div{background:#3b2b5b;padding:12px;border-radius:10px;text-align:center}
+.amount{font-size:19px;color:#ffe36b;font-weight:bold;margin-top:8px}
+select,input{width:100%;margin:7px 0;background:#fff;color:#222}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-top:10px}
+.cell{background:#eee;color:#222;text-align:center;padding:12px 2px;border-radius:6px;font-weight:bold}
+.cell.head{background:#f5cf45}
+.cell.marked{background:#4caf78;color:white}
+.cell.free{background:#e6b840}
+.small{font-size:12px;color:#c9bddf}
+#cards{display:grid;gap:12px}
+.hidden{display:none}
+.primary{width:100%;margin-top:8px}
+</style>
+</head>
+<body>
+
+<header>
+<h2>🎱 ARADA BINGO</h2>
+<p id="welcome">Welcome, Player</p>
+</header>
+
+<nav>
+<button onclick="show('home')">Home</button>
+<button onclick="show('game')">Bingo</button>
+<button onclick="show('wallet')">Wallet</button>
+<button onclick="show('deposit')">Deposit</button>
+<button onclick="show('settings')">Settings</button>
+</nav>
+
+<main>
+
+<section id="home">
+<div class="panel">
+<h3 id="hello">Welcome to ARADA BINGO!</h3>
+<p>Play together. Enjoy together.</p>
+<p>Available game cards: <b id="available">600</b></p>
+<p>Your maximum cards per game: <b>3</b></p>
+<button class="primary" onclick="show('game')">PLAY BINGO</button>
+</div>
+<div class="panel">
+<h3>My wallet</h3>
+<div class="balance">
+<div>Main balance<div class="amount" id="mainBalance">100</div></div>
+<div>Bonus balance<div class="amount" id="bonusBalance">0</div></div>
+<div>Total balance<div class="amount" id="totalBalance">100</div></div>
+</div>
+<p class="small">Demo points only. No real-money transactions are enabled.</p>
+</div>
+<div class="panel">
+<h3>Invite friends</h3>
+<p>Invite friends to discover ARADA BINGO.</p>
+<button onclick="invite()">INVITE FRIENDS</button>
+</div>
+</section>
+
+<section id="game" class="hidden">
+<div class="panel">
+<h3>Choose your cards</h3>
+<p>Maximum 3 cards per player.</p>
+<select id="cardCount">
+<option value="1">1 card</option>
+<option value="2">2 cards</option>
+<option value="3">3 cards</option>
+</select>
+<select id="stake">
+<option value="10">10 demo points per card</option>
+<option value="20">20 demo points per card</option>
+</select>
+<button class="primary" onclick="startGame()">SELECT CARDS & PLAY</button>
+<p id="gameMessage"></p>
+</div>
+
+<div class="panel">
+<h3>Number calling</h3>
+<div style="font-size:35px;text-align:center;color:#ffe36b" id="called">--</div>
+<p id="calledAm">ቁጥር ይጠራል</p>
+<button onclick="callNumber()">CALL NEXT NUMBER</button>
+<button onclick="toggleAuto()" id="autoButton">START AUTO PLAY</button>
+</div>
+
+<div class="panel">
+<h3>My Bingo cards</h3>
+<div id="cards"></div>
+<button class="primary" onclick="checkWin()">CHECK BINGO</button>
+<button class="primary" onclick="endGame()">END GAME</button>
+</div>
+</section>
+
+<section id="wallet" class="hidden">
+<div class="panel">
+<h3>My wallet / የኪስ ቦርሳ</h3>
+<div class="balance">
+<div>Main balance<div class="amount" id="wMain">100</div></div>
+<div>Bonus balance<div class="amount" id="wBonus">0</div></div>
+<div>Total balance<div class="amount" id="wTotal">100</div></div>
+</div>
+<p>Deposit and withdrawal features require authorized payment integration.</p>
+</div>
+</section>
+
+<section id="deposit" class="hidden">
+<div class="panel">
+<h3>Manual deposit / በእጅ ተቀማጭ</h3>
+<p><b>Telebirr</b></p>
+<h3>0912631525</h3>
+<p><b>M-Pesa</b></p>
+<h3>0725881571</h3>
+<p>Transfer first, then submit your transaction details.</p>
+<input id="payAmount" type="number" min="1" placeholder="Amount transferred">
+<select id="payMethod">
+<option>Telebirr</option>
+<option>M-Pesa</option>
+</select>
+<input id="payReference" placeholder="Payment transaction reference">
+<button class="primary" onclick="submitDeposit()">SUBMIT TRANSACTION</button>
+<p id="depositMessage"></p>
+<p class="small">This demo records a pending request locally. It does not verify payment or credit real money.</p>
+</div>
+</section>
+
+<section id="settings" class="hidden">
+<div class="panel">
+<h3>Settings / ቅንብሮች</h3>
+<label>Language / ቋንቋ</label>
+<select id="language" onchange="changeLanguage()">
+<option value="en">English</option>
+<option value="am">አማርኛ</option>
+</select>
+<label>Theme</label>
+<select onchange="changeTheme(this.value)">
+<option value="purple">Purple</option>
+<option value="blue">Blue</option>
+<option value="green">Green</option>
+<option value="dark">Dark</option>
+</select>
+<label>Number voice</label>
+<select id="voiceLanguage">
+<option value="am-ET">Amharic</option>
+<option value="en-US">English</option>
+</select>
+<button class="primary" onclick="testVoice()">TEST NUMBER VOICE</button>
+</div>
+</section>
+
+</main>
+
 <script>
-const tg = window.Telegram.WebApp;
-tg.ready();
-async function selectBoard(){
-  if(started){renderGame();return}
-  if(points<stake){alert('Not enough demo points');return}
-  if(selectBoard.busy)return;
-
-  selectBoard.busy=true;
-
-  try{
-    const tg=window.Telegram.WebApp;
-
-    const response=await fetch(
-      "https://rojvaknrpogxnhixlxtb.supabase.co/functions/v1/arada-player",
-      {
-        method:"POST",
-        headers:{
-          "Content-Type":"application/json",
-          "apikey":"YOUR_EXISTING_PUBLISHABLE_KEY",
-          "Authorization":"Bearer YOUR_EXISTING_PUBLISHABLE_KEY"
-        },
-        body:JSON.stringify({
-          initData:tg.initData,
-          action:"spend",
-          amount:stake
-        })
-      }
-    );
-
-    const result=await response.json();
-
-    if(!response.ok||!result.success){
-      throw new Error(result.error||"Wallet update failed");
-    }
-
-    points=result.player.demo_points;
-    pool+=stake;
-    card=[];
-
-    for(let c=0;c<5;c++){
-      let a=[],min=c*15+1;
-      while(a.length<5){
-        let n=Math.floor(Math.random()*15)+min;
-        if(!a.includes(n))a.push(n);
-      }
-      card.push(a);
-    }
-
-    card[2][2]='FREE';
-    marked=['FREE'];
-    called=[];
-    started=true;
-    renderGame();
-
-  }catch(error){
-    alert(error.message);
-  }finally{
-    selectBoard.busy=false;
-  }
+const tg=window.Telegram?.WebApp;
+if(tg){
+ tg.ready();
+ const u=tg.initDataUnsafe?.user;
+ if(u) document.getElementById('welcome').textContent=
+ 'Welcome, '+u.first_name+'!';
 }
 
-function renderGame(){app.innerHTML=`<section class="card"><h3>YOUR BINGO CARD</h3><div id="board"></div><div id="numbers">${called.length?'Last call: '+ 'BINGO'[Math.floor((called[called.length-1]-1)/15)]+' - '+called[called.length-1]:'Ready to play?'}</div><button onclick="callNumber()">CALL NEXT NUMBER</button><button class="secondary" onclick="page('home')">Back to Home</button><p class="info">Demo points: ${points}</p><p class="small">Tap a highlighted called number to mark it. Get five in a row to win.</p></section>`;let b=document.getElementById('board');['B','I','N','G','O'].forEach(x=>{let d=document.createElement('div');d.textContent=x;b.appendChild(d)});card.forEach((col,c)=>col.forEach((num,r)=>{let d=document.createElement('div');d.textContent=num;if(num==='FREE')d.classList.add('free');if(marked.includes(num))d.classList.add('marked');if(called.includes(num))d.classList.add('called');d.onclick=()=>{if(called.includes(num)||num==='FREE'){if(!marked.includes(num))marked.push(num);renderGame();if(checkWin())finish()}else alert('Wait until this number is called.')};b.appendChild(d)}))}
-function callNumber(){if(!started)return;let a=[];for(let n=1;n<=75;n++)if(!called.includes(n))a.push(n);if(!a.length)return;called.push(a[Math.floor(Math.random()*a.length)]);renderGame()}
-function checkWin(){for(let r=0;r<5;r++)if(card.every(col=>marked.includes(col[r])))return true;for(let c=0;c<5;c++)if(card[c].every(n=>marked.includes(n)))return true;if(card.every((col,c)=>marked.includes(col[c])))return true;if(card.every((col,c)=>marked.includes(col[4-c])))return true;return false}
-function finish(){started=false;points+=pool;alert('BINGO! Demo win: '+pool+' points!');pool=0;page('home')}
-function page(p){if(p==='home'){app.innerHTML=`<section class="card"><h3>CHOOSE STAKE TIER</h3><button onclick="choose(10)">Play for 10 points</button><button class="secondary" onclick="choose(20)">Play for 20 points</button><button class="dark" disabled>🏠 Full House • Coming Soon</button><p class="info">Demo pool: ${pool} points</p><p class="info">Demo wallet: ${points} points</p><button onclick="selectBoard()">${started?'RESUME CURRENT GAME':'SELECT BOARD'}</button></section><p class="small">Arada Bingo • Free demonstration game</p>`}else{let t={winners:'<h3>🏆 WINNERS</h3><p>No winners recorded yet.</p>',games:'<h3>🎮 GAMES</h3><p>Demo Bingo games available.</p>',wallet:'<h3>▣ DEMO WALLET</h3><h2>'+points+' points</h2><p>No real money is used.</p>',settings:'<h3>⚙ SETTINGS</h3><p>Welcome to Arada Bingo!</p>'};app.innerHTML='<section class="card">'+t[p]+'</section>'}}
-page('home');
-</script><script>
-async function connectAradaBingo() {
-  const tg = window.Telegram.WebApp;
-  tg.ready();
+let main=100,bonus=0;
+let calledNumbers=[],myCards=[],autoTimer=null;
+let gameStarted=false;
 
-  const playerBox = document.getElementById("telegram-player");
-
-  if (!tg.initData) {
-    playerBox.textContent = "Please open ARADA BINGO inside Telegram.";
-    return;
-  }
-
-  playerBox.textContent = "Connecting...";
-
-  try {
-    const response = await fetch(
-      "https://rojvaknrpogxnhixlxtb.supabase.co/functions/v1/arada-player",
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "apikey": "sb_publishable_u1sbxbn2qkahzB_vzu79Pw_FTc8e2E2",
-          "Authorization": "Bearer sb_publishable_u1sbxbn2qkahzB_vzu79Pw_FTc8e2E2"
-        },
-        body: JSON.stringify({ initData: tg.initData })
-      }
-    );
-
-    const result = await response.json();
-
-    if (!response.ok || !result.success) {
-      throw new Error(result.error || "Connection failed");
-    }
-
-    playerBox.innerHTML =
-      "<b>Welcome, " + result.player.display_name +
-      "!</b><br>Demo Points: " + result.player.demo_points;
-
-  } catch (error) {
-    playerBox.textContent = "Connection error: " + error.message;
-  }
+function show(id){
+ document.querySelectorAll('main section').forEach(s=>s.classList.add('hidden'));
+ document.getElementById(id).classList.remove('hidden');
 }
 
-connectAradaBingo();
-</script></body></html>
+function updateWallet(){
+ document.getElementById('mainBalance').textContent=main;
+ document.getElementById('bonusBalance').textContent=bonus;
+ document.getElementById('totalBalance').textContent=main+bonus;
+ document.getElementById('wMain').textContent=main;
+ document.getElementById('wBonus').textContent=bonus;
+ document.getElementById('wTotal').textContent=main+bonus;
+}
+
+function makeCard(){
+ let card=[];
+ for(let c=0;c<5;c++){
+  let nums=[];
+  let min=c*15+1;
+  while(nums.length<5){
+   let n=Math.floor(Math.random()*15)+min;
+   if(!nums.includes(n))nums.push(n);
+  }
+  card.push(nums);
+ }
+ card[2][2]='FREE';
+ return card;
+}
+
+function startGame(){
+ if(gameStarted){
+  alert('Finish the current game first');
+  return;
+ }
+ let count=Number(document.getElementById('cardCount').value);
+ let stake=Number(document.getElementById('stake').value);
+ let cost=count*stake;
+
+ if(count<1||count>3)return;
+ if(main<cost){
+  alert('Not enough demo points');
+  return;
+ }
+ main-=cost;
+ updateWallet();
+
+ myCards=[];
+ for(let i=0;i<count;i++)myCards.push(makeCard());
+ calledNumbers=[];
+ gameStarted=true;
+ document.getElementById('called').textContent='--';
+ document.getElementById('gameMessage').textContent=
+ count+' cards selected. Total stake: '+cost+' demo points.';
+ renderCards();
+ show('game');
+}
+
+function renderCards(){
+ let box=document.getElementById('cards');
+ box.innerHTML='';
+ myCards.forEach((card,index)=>{
+  let wrap=document.createElement('div');
+  wrap.className='panel';
+  let heading=document.createElement('h3');
+  heading.textContent='Card '+(index+1);
+  wrap.appendChild(heading);
+  let grid=document.createElement('div');
+  grid.className='grid';
+  ['B','I','N','G','O'].forEach(x=>{
+   let h=document.createElement('div');
+   h.className='cell head';
+   h.textContent=x;
+   grid.appendChild(h);
+  });
+  card.forEach((column,c)=>{
+   column.forEach((n,r)=>{
+    let cell=document.createElement('div');
+    cell.className='cell';
+    if(n==='FREE')cell.classList.add('free','marked');
+    if(calledNumbers.includes(n))cell.classList.add('marked');
+    cell.textContent=n;
+    cell.onclick=()=>{
+     if(n==='FREE')return;
+     if(calledNumbers.includes(n))cell.classList.toggle('marked');
+    };
+    grid.appendChild(cell);
+   });
+  });
+  wrap.appendChild(grid);
+  box.appendChild(wrap);
+ });
+}
+
+function callNumber(){
+ if(!gameStarted){alert('Select cards first');return}
+ if(calledNumbers.length>=75){
+  stopAuto();
+  alert('All numbers have been called');
+  return;
+ }
+ let n;
+ do{n=Math.floor(Math.random()*75)+1}
+ while(calledNumbers.includes(n));
+ calledNumbers.push(n);
+ let letter=n<=15?'B':n<=30?'I':n<=45?'N':n<=60?'G':'O';
+ document.getElementById('called').textContent=letter+' - '+n;
+ document.getElementById('calledAm').textContent='ቁጥር '+n;
+ speakNumber(n);
+ renderCards();
+}
+
+function speakNumber(n){
+ let lang=document.getElementById('voiceLanguage').value;
+ if('speechSynthesis' in window){
+  let speech=new SpeechSynthesisUtterance(
+   lang==='am-ET'?'ቁጥር '+n:'Number '+n
+  );
+  speech.lang=lang;
+  speechSynthesis.cancel();
+  speechSynthesis.speak(speech);
+ }
+}
+
+function testVoice(){speakNumber(25)}
+
+function toggleAuto(){
+ if(autoTimer){stopAuto();return}
+ if(!gameStarted){alert('Select cards first');return}
+ autoTimer=setInterval(callNumber,5000);
+ document.getElementById('autoButton').textContent='STOP AUTO PLAY';
+}
+
+function stopAuto(){
+ if(autoTimer)clearInterval(autoTimer);
+ autoTimer=null;
+ document.getElementById('autoButton').textContent='START AUTO PLAY';
+}
+
+function checkWin(){
+ if(!gameStarted)return;
+ alert('Demo win checking: complete a row, column or diagonal, then ask for verification.');
+}
+
+function endGame(){
+ stopAuto();
+ gameStarted=false;
+ myCards=[];
+ document.getElementById('cards').innerHTML='';
+ document.getElementById('gameMessage').textContent='Game finished.';
+}
+
+function submitDeposit(){
+ let amount=Number(document.getElementById('payAmount').value);
+ let method=document.getElementById('payMethod').value;
+ let reference=document.getElementById('payReference').value.trim();
+ if(amount<=0||!reference){
+  alert('Enter the amount and transaction reference');
+  return;
+ }
+ document.getElementById('depositMessage').textContent=
+ 'Pending demo submission: '+method+' / '+amount+' / '+reference+
+ '. Admin/provider verification is still required.';
+}
+
+function invite(){
+ let url='https://t.me/share/url?url='+encodeURIComponent('https://t.me/onewinEthiopia')+
+ '&text='+encodeURIComponent('Join ARADA BINGO!');
+ if(tg)tg.openTelegramLink(url);
+ else window.open(url,'_blank');
+}
+
+function changeTheme(theme){
+ let colors={
+  purple:['#171329','#5425a5'],
+  blue:['#101d35','#2459a8'],
+  green:['#10291f','#18774b'],
+  dark:['#101010','#333333']
+ };
+ document.body.style.background=colors[theme][0];
+ document.querySelector('header').style.background=colors[theme][1];
+}
+
+function changeLanguage(){
+ let am=document.getElementById('language').value==='am';
+ document.getElementById('hello').textContent=
+ am?'እንኳን ወደ አራዳ ቢንጎ በደህና መጡ!':'Welcome to ARADA BINGO!';
+ document.getElementById('welcome').textContent=
+ am?'እንኳን ደህና መጡ':'Welcome, Player';
+}
+
+updateWallet();
+</script>
+</body>
+</html>
