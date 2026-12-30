@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ARADA BINGO</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{--purple:#54218f;--deep:#35105f;--yellow:#ffd447;--white:#fff;--bg:#f5f1fb;--ink:#241638;--muted:#766b84;--line:#e8dff1;--green:#16834a;--red:#bd3548}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Arial,Helvetica,sans-serif}
@@ -50,8 +49,8 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:15px}
 </section>
 <section class="card"><h2>Wallet activity</h2><div class="tabs"><button class="active" id="tabAll" onclick="setHistory('all')">All</button><button class="light" id="tabDep" onclick="setHistory('deposits')">Deposits</button><button class="light" id="tabWith" onclick="setHistory('withdrawals')">Withdrawals</button></div><div id="history"><p class="hint">Loading wallet history…</p></div></section>
 <section class="card hidden" id="adminPanel"><h2>Admin requests</h2><div id="adminRequests"><p class="hint">Loading admin requests…</p></div><div class="status" id="adminStatus"></div></section>
-<section class="card"><h2>Bingo</h2><p class="hint">The wallet interface is connected separately from the live multiplayer Bingo engine. The game screen will be enabled after the multiplayer game service is connected and tested.</p><div class="notice">Do not send money to unofficial payment numbers. Confirm payment details with the official ARADA BINGO administrator.</div></section>
-<footer>ARADA BINGO • Secure wallet requests</footer>
+<section class="card"><h2>Bingo</h2><p class="hint">The wallet interface is separate from the live multiplayer Bingo engine. The game screen is not yet connected to a tested multiplayer game service.</p><div class="notice">Do not send money to unofficial payment numbers. Confirm payment details with the official ARADA BINGO administrator.</div></section>
+<footer>ARADA BINGO • Wallet request interface</footer>
 </main>
 <script>
 const SUPABASE_URL='https://rojvaknrpogxnhixlxtb.supabase.co';
@@ -59,69 +58,50 @@ const SUPABASE_PUBLISHABLE_KEY='sb_publishable_u1sbxbn2qkahzB_vzu79Pw_FTc8e2E2';
 const FUNCTION_URL=SUPABASE_URL+'/functions/v1/arada-wallet';
 const tg=window.Telegram?.WebApp;
 tg?.ready();tg?.expand();
-let walletData=null,historyMode='all',adminMode=false;
+let walletData=null,historyMode='all';
 const $=id=>document.getElementById(id);
 const money=n=>Number(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+' ETB';
 function setStatus(id,msg,type=''){const el=$(id);el.textContent=msg;el.className='status '+type}
 function showPanel(which){hidePanels();$(which+'Panel').classList.remove('hidden')}
 function hidePanels(){['depositPanel','withdrawPanel'].forEach(id=>$(id).classList.add('hidden'))}
 async function api(action,extra={}){
- if(!tg?.initData) throw new Error('Open ARADA BINGO inside Telegram to securely identify your account.');
+ if(!tg?.initData)throw new Error('Open ARADA BINGO inside Telegram to identify your account.');
  const res=await fetch(FUNCTION_URL,{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_PUBLISHABLE_KEY,'Authorization':'Bearer '+SUPABASE_PUBLISHABLE_KEY},body:JSON.stringify({action,initData:tg.initData,...extra})});
  const data=await res.json().catch(()=>({error:'Server returned an unreadable response'}));
  if(!res.ok||data.error)throw new Error(data.error||data.message||('Request failed ('+res.status+')'));
  return data;
 }
 function playerLabel(){const u=tg?.initDataUnsafe?.user;return u?.first_name?u.first_name+(u.last_name?' '+u.last_name:''):(u?.username?'@'+u.username:'Telegram player')}
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function renderHistory(data){
- const list=[];
- const add=(arr,type)=> (arr||[]).forEach(x=>list.push({...x,_type:type}));
+ const list=[];const add=(arr,type)=>(arr||[]).forEach(x=>list.push({...x,_type:type}));
  add(data?.transactions,'transaction');add(data?.deposits,'deposit');add(data?.withdrawals,'withdrawal');
  const filtered=list.filter(x=>historyMode==='all'||(historyMode==='deposits'&&(x._type==='deposit'||x.transaction_type==='deposit'))||(historyMode==='withdrawals'&&(x._type==='withdrawal'||x.transaction_type==='withdrawal')));
  filtered.sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0));
- $('history').innerHTML=filtered.length?filtered.slice(0,40).map(x=>{
-  const label=(x.transaction_type||x._type||'wallet activity').replaceAll('_',' ');
-  const status=x.status||x.direction||'recorded';
-  const amount=Number(x.amount||0);
-  return `<div class="item"><div><strong>${esc(label)}</strong><small>${esc(status)} · ${esc(new Date(x.created_at||Date.now()).toLocaleString())}</small></div><span class="amount">${money(amount)}</span></div>`;
- }).join(''):'<p class="hint">No wallet activity yet.</p>';
+ $('history').innerHTML=filtered.length?filtered.slice(0,40).map(x=>{const label=(x.transaction_type||x._type||'wallet activity').replaceAll('_',' ');const status=x.status||x.direction||'recorded';return `<div class="item"><div><strong>${esc(label)}</strong><small>${esc(status)} · ${esc(new Date(x.created_at||Date.now()).toLocaleString())}</small></div><span class="amount">${money(x.amount)}</span></div>`}).join(''):'<p class="hint">No wallet activity yet.</p>';
 }
-function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function setHistory(mode){historyMode=mode;['tabAll','tabDep','tabWith'].forEach(id=>$(id).className='light');$('tab'+({all:'All',deposits:'Dep',withdrawals:'With'}[mode])).className='active';if(walletData)renderHistory(walletData)}
 async function loadWallet(){
- try{
-  setStatus('walletStatus','Loading wallet…');
-  const d=await api('get_wallet');walletData=d;
-  const w=d.wallet||d;
-  $('mainBalance').textContent=money(w.main_balance);
-  $('bonusBalance').textContent=money(w.bonus_balance);
-  setStatus('walletStatus','Wallet connected. Balances updated.','success');
-  renderHistory(d);
-  if(d.is_admin||d.admin===true){$('adminPanel').classList.remove('hidden');loadAdmin()}
- }catch(e){setStatus('walletStatus',e.message,'error');$('history').innerHTML='<p class="hint">Wallet history could not be loaded. '+esc(e.message)+'</p>'}
+ try{setStatus('walletStatus','Loading wallet…');const d=await api('get_wallet');walletData=d;const w=d.wallet||d;$('mainBalance').textContent=money(w.main_balance);$('bonusBalance').textContent=money(w.bonus_balance);setStatus('walletStatus','Wallet connected. Balances updated.','success');renderHistory(d);if(d.is_admin||d.admin===true){$('adminPanel').classList.remove('hidden');loadAdmin()}}
+ catch(e){setStatus('walletStatus',e.message,'error');$('history').innerHTML='<p class="hint">Wallet history could not be loaded. '+esc(e.message)+'</p>'}
 }
 async function submitDeposit(){
  const amount=Number($('depositAmount').value),reference=$('depositReference').value.trim(),method=$('depositMethod').value;
  if(!Number.isInteger(amount)||amount<50)return setStatus('depositStatus','Enter a whole-number amount of at least 50 ETB.','error');
  if(reference.length<5)return setStatus('depositStatus','Enter a valid transaction reference (at least 5 characters).','error');
- try{setStatus('depositStatus','Submitting…');await api('deposit',{amount,payment_method:method,transaction_reference:reference});setStatus('depositStatus','Request submitted. Wait for admin review.','success');$('depositAmount').value='';$('depositReference').value='';await loadWallet()}
- catch(e){setStatus('depositStatus',e.message,'error')}
+ try{setStatus('depositStatus','Submitting…');await api('deposit',{amount,payment_method:method,transaction_reference:reference});setStatus('depositStatus','Request submitted. Wait for admin review.','success');$('depositAmount').value='';$('depositReference').value='';await loadWallet()}catch(e){setStatus('depositStatus',e.message,'error')}
 }
 async function submitWithdrawal(){
  const amount=Number($('withdrawAmount').value),phone=$('withdrawPhone').value.trim();
  if(!Number.isInteger(amount)||amount<50)return setStatus('withdrawStatus','Enter a whole-number amount of at least 50 ETB.','error');
  if(!/^(09|07)\d{8}$/.test(phone))return setStatus('withdrawStatus','Enter a valid 10-digit Ethiopian mobile number.','error');
- try{setStatus('withdrawStatus','Submitting…');await api('withdraw',{amount,phone});setStatus('withdrawStatus','Withdrawal request submitted.','success');$('withdrawAmount').value='';$('withdrawPhone').value='';await loadWallet()}
- catch(e){setStatus('withdrawStatus',e.message,'error')}
+ try{setStatus('withdrawStatus','Submitting…');await api('withdraw',{amount,phone});setStatus('withdrawStatus','Withdrawal request submitted.','success');$('withdrawAmount').value='';$('withdrawPhone').value='';await loadWallet()}catch(e){setStatus('withdrawStatus',e.message,'error')}
 }
 async function loadAdmin(){
- try{const d=await api('admin_requests');const items=[...(d.deposits||[]).map(x=>({...x,_kind:'deposit'})),...(d.withdrawals||[]).map(x=>({...x,_kind:'withdrawal'}))];
- $('adminRequests').innerHTML=items.length?items.map(x=>`<div class="item"><div><strong>${esc(x._kind)} · ${money(x.amount)}</strong><small>${esc(x.status)} · ${esc(x.transaction_reference||x.destination_phone||'')}</small></div><div><button class="light" onclick="adminProcess('${x._kind}','${x.id}','approve')">Approve</button> <button onclick="adminProcess('${x._kind}','${x.id}','reject')">Reject</button></div></div>`).join(''):'<p class="hint">No pending requests.</p>'}
- catch(e){$('adminRequests').innerHTML='<p class="hint">'+esc(e.message)+'</p>'}
+ try{const d=await api('admin_requests');const items=[...(d.deposits||[]).map(x=>({...x,_kind:'deposit'})),...(d.withdrawals||[]).map(x=>({...x,_kind:'withdrawal'}))];$('adminRequests').innerHTML=items.length?items.map(x=>`<div class="item"><div><strong>${esc(x._kind)} · ${money(x.amount)}</strong><small>${esc(x.status)} · ${esc(x.transaction_reference||x.destination_phone||'')}</small></div><div><button class="light" onclick="adminProcess('${x._kind}','${x.id}','approve')">Approve</button> <button onclick="adminProcess('${x._kind}','${x.id}','reject')">Reject</button></div></div>`).join(''):'<p class="hint">No pending requests.</p>'}catch(e){$('adminRequests').innerHTML='<p class="hint">'+esc(e.message)+'</p>'}
 }
 async function adminProcess(kind,id,decision){
- try{setStatus('adminStatus','Processing…');if(kind==='deposit')await api('admin_process_deposit',{deposit_id:id,decision});else await api('admin_process_withdrawal',{withdrawal_id:id,decision});setStatus('adminStatus','Request updated.','success');await loadAdmin();await loadWallet()}
- catch(e){setStatus('adminStatus',e.message,'error')}
+ try{setStatus('adminStatus','Processing…');if(kind==='deposit')await api('admin_process_deposit',{deposit_id:id,decision});else await api('admin_process_withdrawal',{withdrawal_id:id,decision});setStatus('adminStatus','Request updated.','success');await loadAdmin();await loadWallet()}catch(e){setStatus('adminStatus',e.message,'error')}
 }
 $('playerName').textContent=playerLabel();
 loadWallet();
