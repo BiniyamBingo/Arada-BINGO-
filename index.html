@@ -12,7 +12,7 @@
 body{margin:0;background:var(--bg);color:var(--ink);font-family:Arial,Helvetica,sans-serif}
 header{background:linear-gradient(135deg,var(--deep),var(--purple));color:white;padding:22px 16px 18px;border-radius:0 0 24px 24px}
 .brand{display:flex;align-items:center;justify-content:space-between}
-.brand h1{font-size:22px;margin:0;font-weight:900;letter-spacing:1px}
+.brand h1{font-size:22px;margin:0;font-weight:900}
 .tag{background:var(--yellow);color:var(--deep);font-weight:800;padding:6px 10px;border-radius:20px;font-size:11px}
 .welcome{margin-top:16px;font-size:14px;color:#eee4ff}
 .welcome strong{color:white;font-size:17px}
@@ -29,15 +29,20 @@ h2{font-size:17px;margin:0 0 12px;color:var(--deep)}
 button{border:0;border-radius:12px;padding:13px 12px;font-weight:800;font-size:14px;cursor:pointer;background:var(--purple);color:white}
 button.secondary{background:var(--yellow);color:var(--deep)}
 button.light{background:#efe7f8;color:var(--deep)}
-button:disabled{opacity:.45;cursor:not-allowed}
+button:disabled{opacity:.55}
 input,select{width:100%;padding:12px;border:1px solid #d9cce7;border-radius:11px;font-size:15px;background:#fff;margin:5px 0 12px;color:var(--ink)}
 label{font-size:12px;font-weight:700;color:var(--muted)}
 .hint{font-size:12px;color:var(--muted);line-height:1.5}
 .hidden{display:none!important}
 .notice{padding:10px 12px;border-radius:10px;background:#fff8d9;color:#694d00;font-size:12px;line-height:1.45;margin-top:10px}
-.status{font-size:12px;margin-top:8px;color:var(--muted);min-height:16px}
+.status{font-size:12px;margin-top:8px;color:var(--muted);min-height:16px;overflow-wrap:anywhere}
 .error{color:var(--red)}
 .success{color:var(--green)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.stat{background:#f4edff;border-radius:12px;padding:12px 5px;text-align:center}
+.stat strong{display:block;font-size:22px;color:var(--purple)}
+.stat small{font-size:10px;color:var(--muted)}
+.game-status{background:#fff8d9;border-radius:12px;padding:12px;font-weight:800;color:var(--deep);text-align:center}
 .item{padding:11px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:10px;font-size:13px}
 .item:last-child{border:0}
 .item small{display:block;color:var(--muted);margin-top:4px}
@@ -46,142 +51,82 @@ label{font-size:12px;font-weight:700;color:var(--muted)}
 .tabs button{flex:1;padding:10px 5px}
 .tabs button.active{background:var(--yellow);color:var(--deep)}
 footer{text-align:center;color:var(--muted);font-size:11px;padding:15px}
-.game-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
-.stat{background:#f4edff;padding:11px 5px;border-radius:12px;text-align:center}
-.stat strong{display:block;font-size:20px;color:var(--purple)}
-.stat small{font-size:10px;color:var(--muted)}
-.game-status{background:#fff8d9;color:#694d00;padding:11px;border-radius:10px;font-weight:800;font-size:13px}
-.cartela-grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px;max-height:310px;overflow-y:auto;padding:5px 2px}
-.cartela-btn{padding:9px 2px;border-radius:8px;font-size:12px;background:#f1ebf8;color:var(--deep);border:1px solid #e4d9ef}
-.cartela-btn.mine{background:var(--purple);color:white;border-color:var(--purple)}
-.cartela-btn.taken{background:#e6e1e9;color:#999;cursor:not-allowed}
-.cartela-btn.draft{background:var(--yellow);color:var(--deep);border-color:#e3b900}
-.cartela-summary{background:#f8f5fb;padding:12px;border-radius:12px;margin:12px 0}
-.preview-card{border:1px solid var(--line);border-radius:12px;padding:10px;margin:8px 0}
-.preview-card h3{font-size:13px;color:var(--purple);margin:0 0 8px}
-.bingo-preview{width:100%;border-collapse:collapse;text-align:center;font-size:12px}
-.bingo-preview th{background:var(--purple);color:white;padding:7px}
-.bingo-preview td{border:1px solid var(--line);padding:7px;font-weight:700}
-.bingo-preview .free{background:var(--yellow);color:var(--deep)}
-.game-buttons{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
-@media(max-width:360px){.cartela-grid{grid-template-columns:repeat(6,minmax(0,1fr))}}
 </style>
 </head>
 <body>
 <header>
-<div class="brand"><h1>ARADA BINGO</h1><span class="tag">PLAY • WIN • ENJOY</span></div>
-<div class="welcome">Welcome back,<br><strong id="playerName">Telegram player</strong></div>
+ <div class="brand"><h1>ARADA BINGO</h1><span class="tag">PLAY • WIN • ENJOY</span></div>
+ <div class="welcome">Welcome back,<br><strong id="playerName">Telegram player</strong></div>
 </header>
 
 <main>
-
 <section class="card">
-<h2>My Wallet</h2>
-<div class="balances">
-<div class="balance"><small>Main Wallet</small><strong id="mainBalance">— ETB</strong></div>
-<div class="balance bonus"><small>Bonus Wallet</small><strong id="bonusBalance">— ETB</strong></div>
-</div>
-<div class="status" id="walletStatus">Connecting to your wallet…</div>
-<div class="actions" style="margin-top:12px">
-<button onclick="showPanel('deposit')">＋ Deposit</button>
-<button class="secondary" onclick="showPanel('withdraw')">↗ Withdraw</button>
-</div>
+ <h2>My Wallet</h2>
+ <div class="balances">
+  <div class="balance"><small>Main Wallet</small><strong id="mainBalance">— ETB</strong></div>
+  <div class="balance bonus"><small>Bonus Wallet</small><strong id="bonusBalance">— ETB</strong></div>
+ </div>
+ <div class="status" id="walletStatus">Connecting to your wallet…</div>
+ <div class="actions" style="margin-top:12px">
+  <button onclick="showPanel('deposit')">＋ Deposit</button>
+  <button class="secondary" onclick="showPanel('withdraw')">↗ Withdraw</button>
+ </div>
 </section>
 
-<!-- BINGO GAME -->
-<section class="card" id="gamePanel">
-<h2>🎱 Bingo Game</h2>
-<div class="game-status" id="gameStatus">Connecting to game server…</div>
-
-<div class="game-stats">
-<div class="stat"><strong id="playerCount">0</strong><small>PLAYERS</small></div>
-<div class="stat"><strong id="availableCount">0</strong><small>AVAILABLE</small></div>
-<div class="stat"><strong id="takenCount">0</strong><small>TAKEN</small></div>
-</div>
-
-<div id="gameInfo" class="hint">Loading game information…</div>
-
-<div id="selectionArea" class="hidden">
-<div class="cartela-summary">
-<strong>Cartela selection</strong>
-<p class="hint">Choose up to 3 cartelas. Yellow means selected by you. Purple means already yours. Grey means taken by another player.</p>
-<label>Search cartela number</label>
-<input id="cartelaSearch" type="number" min="1" max="600" placeholder="Search 1–600" oninput="renderCartelaGrid()">
-<div id="cartelaGrid" class="cartela-grid"></div>
-<div class="hint" id="selectionCount">0 of 3 cartelas selected</div>
-</div>
-
-<div class="cartela-summary">
-<strong>Your selection total</strong>
-<div id="selectionTotal" style="font-size:23px;font-weight:900;color:var(--purple);margin-top:7px">0 ETB</div>
-<p class="hint">10 ETB per cartela. Main Wallet only. Your final selection is charged when you save it.</p>
-</div>
-
-<h3 style="font-size:14px;color:var(--deep)">Selected cartela preview</h3>
-<div id="cartelaPreview"><p class="hint">No cartelas selected.</p></div>
-
-<button id="saveCartelas" style="width:100%" onclick="saveCartelas()">Confirm selection & pay</button>
-<div class="status" id="selectionStatus"></div>
-</div>
-
-<div id="liveNotice" class="notice hidden">
-This game is live. The number-calling and automatic marking interface has not yet been connected.
-</div>
-
-<div class="game-buttons">
-<button class="secondary" onclick="loadGame()">↻ Refresh game</button>
-<button class="light" onclick="loadWallet()">↻ Refresh wallet</button>
-</div>
-<div class="status" id="gameConnectionStatus"></div>
-</section>
-
-<!-- DEPOSIT -->
 <section class="card hidden" id="depositPanel">
-<h2>Deposit request</h2>
-<label>Payment method</label>
-<select id="depositMethod">
-<option value="telebirr">Telebirr</option>
-<option value="mpesa">M-Pesa</option>
-</select>
-<label>Amount (minimum 50 ETB)</label>
-<input id="depositAmount" type="number" min="50" step="1" placeholder="Enter amount">
-<label>Transaction reference</label>
-<input id="depositReference" maxlength="100" placeholder="Enter payment transaction reference">
-<p class="hint">Send your payment using the official payment details provided by ARADA BINGO support. Enter the transaction reference, then submit for admin review.</p>
-<button onclick="submitDeposit()">Submit deposit request</button>
-<button class="light" onclick="hidePanels()" style="margin-left:6px">Cancel</button>
-<div class="status" id="depositStatus"></div>
+ <h2>Deposit request</h2>
+ <label>Payment method</label>
+ <select id="depositMethod"><option value="telebirr">Telebirr</option><option value="mpesa">M-Pesa</option></select>
+ <label>Amount (minimum 50 ETB)</label>
+ <input id="depositAmount" type="number" min="50" step="1" placeholder="Enter amount">
+ <label>Transaction reference</label>
+ <input id="depositReference" maxlength="100" placeholder="Enter payment transaction reference">
+ <p class="hint">Enter your payment reference, then submit for admin review.</p>
+ <button onclick="submitDeposit()">Submit deposit request</button>
+ <button class="light" onclick="hidePanels()">Cancel</button>
+ <div class="status" id="depositStatus"></div>
 </section>
 
-<!-- WITHDRAW -->
 <section class="card hidden" id="withdrawPanel">
-<h2>Withdrawal request</h2>
-<label>Amount (minimum 50 ETB)</label>
-<input id="withdrawAmount" type="number" min="50" step="1" placeholder="Enter amount">
-<label>Telebirr phone number</label>
-<input id="withdrawPhone" inputmode="tel" placeholder="09XXXXXXXX or 07XXXXXXXX">
-<p class="hint">Withdrawals are paid to Telebirr. Requests are reviewed manually by the admin.</p>
-<button onclick="submitWithdrawal()">Submit withdrawal request</button>
-<button class="light" onclick="hidePanels()" style="margin-left:6px">Cancel</button>
-<div class="status" id="withdrawStatus"></div>
+ <h2>Withdrawal request</h2>
+ <label>Amount (minimum 50 ETB)</label>
+ <input id="withdrawAmount" type="number" min="50" step="1" placeholder="Enter amount">
+ <label>Telebirr phone number</label>
+ <input id="withdrawPhone" inputmode="tel" placeholder="09XXXXXXXX or 07XXXXXXXX">
+ <p class="hint">Withdrawals are paid to Telebirr and reviewed manually.</p>
+ <button onclick="submitWithdrawal()">Submit withdrawal request</button>
+ <button class="light" onclick="hidePanels()">Cancel</button>
+ <div class="status" id="withdrawStatus"></div>
 </section>
 
-<!-- WALLET HISTORY -->
 <section class="card">
-<h2>Wallet activity</h2>
-<div class="tabs">
-<button class="active" id="tabAll" onclick="setHistory('all')">All</button>
-<button class="light" id="tabDep" onclick="setHistory('deposits')">Deposits</button>
-<button class="light" id="tabWith" onclick="setHistory('withdrawals')">Withdrawals</button>
-</div>
-<div id="history"><p class="hint">Loading wallet history…</p></div>
+ <h2>Bingo Game</h2>
+ <div class="game-status" id="gameStatus">Connecting to Bingo server…</div>
+ <div class="stats">
+  <div class="stat"><strong id="playerCount">—</strong><small>PLAYERS</small></div>
+  <div class="stat"><strong id="availableCount">—</strong><small>AVAILABLE</small></div>
+  <div class="stat"><strong id="takenCount">—</strong><small>TAKEN</small></div>
+ </div>
+ <p class="hint" id="gameDetails">Loading game information…</p>
+ <div class="status" id="gameError"></div>
+ <button class="secondary" style="width:100%;margin-top:10px" onclick="loadGame()">Refresh game</button>
+ <div class="notice">Cartela selection and payments are disabled during this connection test.</div>
 </section>
 
-<!-- ADMIN -->
+<section class="card">
+ <h2>Wallet activity</h2>
+ <div class="tabs">
+  <button class="active" id="tabAll" onclick="setHistory('all')">All</button>
+  <button class="light" id="tabDep" onclick="setHistory('deposits')">Deposits</button>
+  <button class="light" id="tabWith" onclick="setHistory('withdrawals')">Withdrawals</button>
+ </div>
+ <div id="history"><p class="hint">Loading wallet history…</p></div>
+</section>
+
 <section class="card hidden" id="adminPanel">
-<h2>Admin requests</h2>
-<div id="adminRequests"><p class="hint">Loading admin requests…</p></div>
-<div class="status" id="adminStatus"></div>
+ <h2>Admin requests</h2>
+ <div id="adminRequests"></div>
+ <div class="status" id="adminStatus"></div>
 </section>
 
 <footer>ARADA BINGO • PLAY • WIN • ENJOY</footer>
@@ -192,38 +137,32 @@ const SUPABASE_URL='https://rojvaknrpogxnhixlxtb.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY='sb_publishable_u1sbxbn2qkahzB_vzu79Pw_FTc8e2E2';
 const FUNCTION_URL=SUPABASE_URL+'/functions/v1/arada-wallet';
 const GAME_FUNCTION_URL=SUPABASE_URL+'/functions/v1/arada-game';
-
 const tg=window.Telegram?.WebApp;
 tg?.ready();
 tg?.expand();
 
-let walletData=null;
-let historyMode='all';
-let gameData=null;
-let selectedDraft=new Set();
-let myCartelaNumbers=new Set();
-
+let walletData=null,historyMode='all';
 const $=id=>document.getElementById(id);
 const money=n=>Number(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+' ETB';
 
 function setStatus(id,msg,type=''){
- const el=$(id);
- el.textContent=msg;
- el.className='status '+type;
+ const el=$(id);el.textContent=msg;el.className='status '+type;
 }
-
 function showPanel(which){
- hidePanels();
- $(which+'Panel').classList.remove('hidden');
+ hidePanels();$(which+'Panel').classList.remove('hidden');
 }
-
 function hidePanels(){
  ['depositPanel','withdrawPanel'].forEach(id=>$(id).classList.add('hidden'));
 }
-
+function playerLabel(){
+ const u=tg?.initDataUnsafe?.user;
+ return u?.first_name?u.first_name+(u.last_name?' '+u.last_name:''):(u?.username?'@'+u.username:'Telegram player');
+}
+function esc(v){
+ return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
 async function sendRequest(url,action,extra={}){
- if(!tg?.initData)throw new Error('Open ARADA BINGO inside Telegram to identify your account.');
-
+ if(!tg?.initData)throw new Error('Open ARADA BINGO inside Telegram.');
  const res=await fetch(url,{
   method:'POST',
   headers:{
@@ -233,61 +172,39 @@ async function sendRequest(url,action,extra={}){
   },
   body:JSON.stringify({action,initData:tg.initData,...extra})
  });
-
  const data=await res.json().catch(()=>({error:'Server returned an unreadable response'}));
- if(!res.ok||data.error)throw new Error(data.error||data.message||('Request failed ('+res.status+')'));
+ if(!res.ok||data.error)throw new Error(data.error||data.message||'Request failed ('+res.status+')');
  return data;
 }
-
 async function api(action,extra={}){
  return sendRequest(FUNCTION_URL,action,extra);
 }
-
 async function gameApi(action,extra={}){
  return sendRequest(GAME_FUNCTION_URL,action,extra);
 }
 
-function playerLabel(){
- const u=tg?.initDataUnsafe?.user;
- return u?.first_name?u.first_name+(u.last_name?' '+u.last_name:''):(u?.username?'@'+u.username:'Telegram player');
-}
-
-function esc(v){
- return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-}
-
-/* WALLET */
 function renderHistory(data){
  const list=[];
  const add=(arr,type)=>(arr||[]).forEach(x=>list.push({...x,_type:type}));
  add(data?.transactions,'transaction');
  add(data?.deposits,'deposit');
  add(data?.withdrawals,'withdrawal');
-
- const filtered=list.filter(x=>
-  historyMode==='all'||
-  (historyMode==='deposits'&&(x._type==='deposit'||x.transaction_type==='deposit'))||
-  (historyMode==='withdrawals'&&(x._type==='withdrawal'||x.transaction_type==='withdrawal'))
- );
-
+ const filtered=list.filter(x=>historyMode==='all'||
+ (historyMode==='deposits'&&(x._type==='deposit'||x.transaction_type==='deposit'))||
+ (historyMode==='withdrawals'&&(x._type==='withdrawal'||x.transaction_type==='withdrawal')));
  filtered.sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0));
-
- $('history').innerHTML=filtered.length
- ?filtered.slice(0,40).map(x=>{
+ $('history').innerHTML=filtered.length?filtered.slice(0,40).map(x=>{
   const label=(x.transaction_type||x._type||'wallet activity').replaceAll('_',' ');
   const status=x.status||x.direction||'recorded';
   return `<div class="item"><div><strong>${esc(label)}</strong><small>${esc(status)} · ${esc(new Date(x.created_at||Date.now()).toLocaleString())}</small></div><span class="amount">${money(x.amount)}</span></div>`;
- }).join('')
- :'<p class="hint">No wallet activity yet.</p>';
+ }).join(''):'<p class="hint">No wallet activity yet.</p>';
 }
-
 function setHistory(mode){
  historyMode=mode;
  ['tabAll','tabDep','tabWith'].forEach(id=>$(id).className='light');
  $('tab'+({all:'All',deposits:'Dep',withdrawals:'With'}[mode])).className='active';
  if(walletData)renderHistory(walletData);
 }
-
 async function loadWallet(){
  try{
   setStatus('walletStatus','Loading wallet…');
@@ -296,7 +213,7 @@ async function loadWallet(){
   const w=d.wallet||d;
   $('mainBalance').textContent=money(w.main_balance);
   $('bonusBalance').textContent=money(w.bonus_balance);
-  setStatus('walletStatus','Wallet connected. Balances updated.','success');
+  setStatus('walletStatus','Wallet connected.','success');
   renderHistory(d);
   if(d.is_admin||d.admin===true){
    $('adminPanel').classList.remove('hidden');
@@ -307,240 +224,72 @@ async function loadWallet(){
   $('history').innerHTML='<p class="hint">Wallet history could not be loaded. '+esc(e.message)+'</p>';
  }
 }
-
 async function submitDeposit(){
  const amount=Number($('depositAmount').value);
  const reference=$('depositReference').value.trim();
  const method=$('depositMethod').value;
-
- if(!Number.isInteger(amount)||amount<50)return setStatus('depositStatus','Enter a whole-number amount of at least 50 ETB.','error');
- if(reference.length<5)return setStatus('depositStatus','Enter a valid transaction reference (at least 5 characters).','error');
-
+ if(!Number.isInteger(amount)||amount<50)return setStatus('depositStatus','Enter at least 50 ETB.','error');
+ if(reference.length<5)return setStatus('depositStatus','Enter a valid transaction reference.','error');
  try{
   setStatus('depositStatus','Submitting…');
   await api('deposit',{amount,payment_method:method,transaction_reference:reference});
-  setStatus('depositStatus','Request submitted. Wait for admin review.','success');
-  $('depositAmount').value='';
-  $('depositReference').value='';
+  setStatus('depositStatus','Request submitted for admin review.','success');
   await loadWallet();
- }catch(e){
-  setStatus('depositStatus',e.message,'error');
- }
+ }catch(e){setStatus('depositStatus',e.message,'error');}
 }
-
 async function submitWithdrawal(){
  const amount=Number($('withdrawAmount').value);
  const phone=$('withdrawPhone').value.trim();
-
- if(!Number.isInteger(amount)||amount<50)return setStatus('withdrawStatus','Enter a whole-number amount of at least 50 ETB.','error');
+ if(!Number.isInteger(amount)||amount<50)return setStatus('withdrawStatus','Enter at least 50 ETB.','error');
  if(!/^(09|07)\d{8}$/.test(phone))return setStatus('withdrawStatus','Enter a valid 10-digit Ethiopian mobile number.','error');
-
  try{
   setStatus('withdrawStatus','Submitting…');
   await api('withdraw',{amount,phone});
-  setStatus('withdrawStatus','Withdrawal request submitted.','success');
-  $('withdrawAmount').value='';
-  $('withdrawPhone').value='';
+  setStatus('withdrawStatus','Request submitted.','success');
   await loadWallet();
- }catch(e){
-  setStatus('withdrawStatus',e.message,'error');
- }
+ }catch(e){setStatus('withdrawStatus',e.message,'error');}
 }
-
 async function loadAdmin(){
  try{
   const d=await api('admin_requests');
-  const items=[
-   ...(d.deposits||[]).map(x=>({...x,_kind:'deposit'})),
-   ...(d.withdrawals||[]).map(x=>({...x,_kind:'withdrawal'}))
-  ];
-
-  $('adminRequests').innerHTML=items.length
-  ?items.map(x=>`<div class="item"><div><strong>${esc(x._kind)} · ${money(x.amount)}</strong><small>${esc(x.status)} · ${esc(x.transaction_reference||x.destination_phone||'')}</small></div><div><button class="light" onclick="adminProcess('${x._kind}','${x.id}','approve')">Approve</button> <button onclick="adminProcess('${x._kind}','${x.id}','reject')">Reject</button></div></div>`).join('')
-  :'<p class="hint">No pending requests.</p>';
- }catch(e){
-  $('adminRequests').innerHTML='<p class="hint">'+esc(e.message)+'</p>';
- }
+  const items=[...(d.deposits||[]).map(x=>({...x,_kind:'deposit'})),...(d.withdrawals||[]).map(x=>({...x,_kind:'withdrawal'}))];
+  $('adminRequests').innerHTML=items.length?items.map(x=>`<div class="item"><div><strong>${esc(x._kind)} · ${money(x.amount)}</strong><small>${esc(x.status)}</small></div></div>`).join(''):'<p class="hint">No pending requests.</p>';
+ }catch(e){$('adminRequests').textContent=e.message;}
 }
 
-async function adminProcess(kind,id,decision){
- try{
-  setStatus('adminStatus','Processing…');
-  if(kind==='deposit')await api('admin_process_deposit',{deposit_id:id,decision});
-  else await api('admin_process_withdrawal',{withdrawal_id:id,decision});
-  setStatus('adminStatus','Request updated.','success');
-  await loadAdmin();
-  await loadWallet();
- }catch(e){
-  setStatus('adminStatus',e.message,'error');
- }
-}
-
-/* BINGO GAME */
 async function loadGame(){
+ $('gameStatus').textContent='Connecting to Bingo server…';
+ $('gameError').textContent='';
+ $('gameDetails').textContent='Loading game information…';
  try{
-  setStatus('gameConnectionStatus','Connecting to Bingo server…');
   const d=await gameApi('get_game');
-  gameData=d;
-
-  if(!d.game){
-   $('gameStatus').textContent='No active game right now.';
-   $('gameInfo').textContent='Please wait for the next game.';
-   $('playerCount').textContent='0';
-   $('availableCount').textContent='0';
-   $('takenCount').textContent='0';
-   $('selectionArea').classList.add('hidden');
-   $('liveNotice').classList.add('hidden');
-   setStatus('gameConnectionStatus','Game server connected. No active game.','success');
-   return;
+  const g=d.game||{};
+  const status=g.status||d.status||'unknown';
+  const labels={
+   selection:'Cartela selection open',
+   countdown:'Game starting soon',
+   live:'Game in progress',
+   finished:'Game finished'
+  };
+  $('gameStatus').textContent=labels[status]||('Game status: '+status);
+  $('playerCount').textContent=d.player_count??0;
+  $('availableCount').textContent=d.available_cartelas??0;
+  $('takenCount').textContent=d.taken_cartelas??0;
+  $('gameDetails').textContent=g.id?'Game information received from server.':'Server responded, but no active game was returned.';
+  if(d.wallet){
+   $('mainBalance').textContent=money(d.wallet.main_balance);
+   $('bonusBalance').textContent=money(d.wallet.bonus_balance);
   }
-
-  const game=d.game;
-  myCartelaNumbers=new Set((d.my_cartelas||[]).map(c=>Number(c.cartela_number)));
-  selectedDraft=new Set(myCartelaNumbers);
-
-  $('playerCount').textContent=d.player_count||0;
-  $('availableCount').textContent=d.available_cartelas||0;
-  $('takenCount').textContent=d.taken_cartelas||0;
-
-  $('gameInfo').innerHTML=
-   `Game #${esc(game.game_number)}<br>`+
-   `Entry fee: <strong>10 ETB per cartela</strong><br>`+
-   `Maximum players: 105<br>`+
-   `Your cartelas: ${myCartelaNumbers.size}`;
-
-  if(game.status==='selection'||game.status==='countdown'){
-   $('gameStatus').textContent=game.status==='selection'?'🟢 Cartela selection open':'🟡 Final countdown';
-   $('selectionArea').classList.remove('hidden');
-   $('liveNotice').classList.add('hidden');
-   renderCartelaGrid();
-   renderSelection();
-  }else if(game.status==='live'){
-   $('gameStatus').textContent='🔴 GAME LIVE';
-   $('selectionArea').classList.add('hidden');
-   $('liveNotice').classList.remove('hidden');
-  }else{
-   $('gameStatus').textContent='Game '+game.status;
-   $('selectionArea').classList.add('hidden');
-   $('liveNotice').classList.add('hidden');
-  }
-
-  setStatus('gameConnectionStatus','Game server connected.','success');
  }catch(e){
   $('gameStatus').textContent='Game connection problem';
-  setStatus('gameConnectionStatus',e.message,'error');
+  $('playerCount').textContent='0';
+  $('availableCount').textContent='0';
+  $('takenCount').textContent='0';
+  $('gameDetails').textContent='Could not load game information.';
+  setStatus('gameError',e.message,'error');
  }
 }
 
-function renderCartelaGrid(){
- if(!gameData?.cartelas)return;
-
- const search=$('cartelaSearch').value.trim();
- const cards=gameData.cartelas.filter(c=>!search||String(c.cartela_number).includes(search));
-
- $('cartelaGrid').innerHTML=cards.map(c=>{
-  const n=Number(c.cartela_number);
-  const mine=myCartelaNumbers.has(n);
-  const draft=selectedDraft.has(n);
-  const taken=c.status!=='available'&&!mine;
-  const cls=mine?'mine':(draft?'draft':(taken?'taken':''));
-  const disabled=taken?'disabled':'';
-  return `<button type="button" class="cartela-btn ${cls}" ${disabled} onclick="toggleCartela(${n})">${n}</button>`;
- }).join('');
-}
-
-function toggleCartela(number){
- if(!gameData)return;
-
- if(selectedDraft.has(number)){
-  selectedDraft.delete(number);
- }else{
-  if(selectedDraft.size>=3){
-   return setStatus('selectionStatus','Maximum 3 cartelas per player.','error');
-  }
-
-  const item=gameData.cartelas.find(c=>Number(c.cartela_number)===number);
-  if(!item||item.status!=='available'){
-   if(!myCartelaNumbers.has(number))return;
-  }
-  selectedDraft.add(number);
- }
-
- setStatus('selectionStatus','');
- renderCartelaGrid();
- renderSelection();
-}
-
-function renderSelection(){
- const count=selectedDraft.size;
- $('selectionCount').textContent=count+' of 3 cartelas selected';
- $('selectionTotal').textContent=money(count*10);
-
- if(count===0){
-  $('cartelaPreview').innerHTML='<p class="hint">No cartelas selected.</p>';
-  return;
- }
-
- const cards=(gameData?.my_cartelas||[]).filter(c=>selectedDraft.has(Number(c.cartela_number)));
- const newlySelected=[...selectedDraft].filter(n=>!myCartelaNumbers.has(n));
-
- let html=cards.map(c=>previewCard(c)).join('');
- newlySelected.forEach(n=>{
-  const c=gameData.cartelas.find(x=>Number(x.cartela_number)===n);
-  if(c?.numbers)html+=previewCard(c);
-  else html+=`<div class="preview-card"><h3>Cartela ${n}</h3><p class="hint">Card numbers will appear after the game server generates the cartela.</p></div>`;
- });
-
- $('cartelaPreview').innerHTML=html;
-}
-
-function previewCard(card){
- let numbers=card.numbers;
- if(typeof numbers==='string'){
-  try{numbers=JSON.parse(numbers)}catch(e){numbers=null}
- }
-
- if(!Array.isArray(numbers))return '';
-
- const rows=numbers.map(row=>
-  '<tr>'+row.map(value=>
-   `<td class="${value==='FREE'?'free':''}">${esc(value)}</td>`
-  ).join('')+'</tr>'
- ).join('');
-
- return `<div class="preview-card"><h3>Cartela ${Number(card.cartela_number)}</h3>
- <table class="bingo-preview">
- <thead><tr><th>B</th><th>I</th><th>N</th><th>G</th><th>O</th></tr></thead>
- <tbody>${rows}</tbody></table></div>`;
-}
-
-async function saveCartelas(){
- if(!gameData?.game)return;
-
- const numbers=[...selectedDraft].sort((a,b)=>a-b);
- const button=$('saveCartelas');
- button.disabled=true;
-
- try{
-  setStatus('selectionStatus','Processing your selection and payment…');
-
-  const d=await gameApi('select_cartelas',{
-   game_id:gameData.game.id,
-   cartela_numbers:numbers
-  });
-
-  setStatus('selectionStatus','Selection saved successfully. '+(d.result?.total_new_charge||0)+' ETB charged.','success');
-
-  await loadWallet();
-  await loadGame();
- }catch(e){
-  setStatus('selectionStatus',e.message,'error');
- }finally{
-  button.disabled=false;
- }
-}
-
-/* START */
 $('playerName').textContent=playerLabel();
 loadWallet();
 loadGame();
